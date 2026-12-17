@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>GarageAssistant – Guida</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1e293b; font-size: 10.5pt; line-height: 1.5; }
+  h1 { font-size: 26pt; margin: 0 0 4pt; color: #1d4ed8; }
+  h2 { font-size: 16pt; color: #1d4ed8; border-bottom: 2px solid #dbeafe; padding-bottom: 3pt; margin: 22pt 0 8pt; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: center; }
+  .tag { font-size: 15pt; color: #475569; margin-bottom: 26pt; }
+  .box { border-radius: 8pt; padding: 9pt 12pt; margin: 8pt 0 10pt; break-inside: avoid; }
+  .info { background: #eff6ff; border-left: 4pt solid #1d4ed8; }
+  .warn { background: #fff7ed; border-left: 4pt solid #ea580c; }
+  .ok { background: #f0fdf4; border-left: 4pt solid #16a34a; }
+  .page { break-before: page; }
+  .row { display: flex; gap: 14pt; align-items: flex-start; break-inside: avoid; margin: 6pt 0 8pt; }
+  .row img { width: 43mm; border: 1px solid #cbd5e1; border-radius: 8pt; flex: none; }
+  .row .txt { flex: 1; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; break-inside: avoid; }
+  th, td { border: 1px solid #cbd5e1; padding: 5pt 7pt; text-align: left; vertical-align: top; font-size: 9.8pt; }
+  th { background: #f1f5f9; }
+  code { background: #f1f5f9; padding: 0 3pt; border-radius: 3pt; font-size: 9.5pt; }
+  .diagram { display: flex; align-items: center; justify-content: space-between; gap: 6pt; margin: 10pt 0 14pt; break-inside: avoid; }
+  .node { border: 1.5pt solid #1d4ed8; border-radius: 8pt; padding: 7pt 8pt; text-align: center; font-size: 9.5pt; background: #fff; flex: 1; }
+  .node b { display: block; font-size: 10.5pt; }
+  .arrow { color: #1d4ed8; font-size: 16pt; flex: none; }
+  .small { font-size: 9pt; color: #64748b; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>GarageAssistant</h1>
+  <div class="tag">Voi lavorate. Noi rispondiamo.</div>
+  <p style="font-size:13pt">Guida semplice: cos'è, come è fatta, come si usa la demo e come si collega WhatsApp.</p>
+  <p class="small" style="margin-top:30pt">Versione 0.2.0 (alfa) · dicembre 2026<br>
+  Tutti i nomi, i numeri e le targhe che vedi nelle immagini sono inventati.</p>
+</section>
+
+<section class="page">
+<h2>1. Che cos'è, in due righe</h2>
+<p>GarageAssistant è una <b>receptionist virtuale</b> per officine. Quando il meccanico è sotto una macchina e non può rispondere, l'assistente:</p>
+<ul>
+  <li>risponde al <b>telefono</b> e su <b>WhatsApp</b>, in italiano;</li>
+  <li><b>prenota</b> tagliandi, revisioni, gomme… negli orari liberi veri dell'officina;</li>
+  <li>se la richiesta è delicata (un rumore strano, un preventivo) <b>non improvvisa</b>: prende nome e numero e crea una <b>richiamata</b> per il titolare;</li>
+  <li>se è un'<b>urgenza</b> (auto in panne, carro attrezzi) avvisa subito il titolare;</li>
+  <li>tiene tutto in una <b>dashboard</b>: appuntamenti, clienti, richiamate, storico delle conversazioni.</li>
+</ul>
+
+<h2>2. Come è fatta (e cosa serve installare)</h2>
+<p><b>È un sito web.</b> Non c'è un'app da scaricare: il titolare apre un link dal telefono o dal computer, fa il login e trova tutto lì. Sul telefono la pagina è pensata per stare in una mano (pulsanti grandi, menu in basso). Un'app vera da store si può fare più avanti; non è necessaria.</p>
+
+<div class="diagram">
+  <div class="node"><b>Clienti</b>telefono · WhatsApp · sito dell'officina</div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Assistente</b>capisce la richiesta e decide cosa fare</div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Agenda</b>orari, chiusure, posti liberi, appuntamenti</div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Titolare</b>dashboard + avvisi</div>
+</div>
+
+<table>
+  <tr><th style="width:28%">Pezzo</th><th>A cosa serve</th></tr>
+  <tr><td>Sito pubblico dell'officina</td><td>Pagina con servizi, orari e prenotazione online. Ogni officina ha il suo indirizzo.</td></tr>
+  <tr><td>Dashboard</td><td>Dove lavora il titolare: oggi, calendario, richiamate, clienti, storico, statistiche, impostazioni.</td></tr>
+  <tr><td>Assistente</td><td>Due "cervelli": uno <b>a regole</b>, gratuito e sempre disponibile (è quello attivo ora), e uno con <b>intelligenza artificiale</b> (Claude) che si accende solo inserendo una chiave e ha un tetto di spesa mensile.</td></tr>
+  <tr><td>Database</td><td>Dove stanno appuntamenti, clienti e conversazioni. Ogni officina vede <b>solo i suoi dati</b> (è un servizio per più officine).</td></tr>
+  <tr><td>Collegamenti esterni</td><td>WhatsApp (pronto, da collegare), Google Calendar (in arrivo), telefono (serve un fornitore, da scegliere).</td></tr>
+</table>
+
+<div class="box info"><b>Oggi gira sul tuo Mac.</b> Per provarlo serve solo avviarlo (lo faccio io) e aprire <code>http://localhost:3100</code> nel browser. Per usarlo davvero in officina andrà messo online su un servizio di hosting: è un passaggio successivo e te lo chiederò prima, perché può avere un costo.</div>
+</section>
+
+<section class="page">
+<h2>3. La demo, spiegata</h2>
+<p>La demo è un'<b>officina finta</b> ("Officina Rossi &amp; Figli") già piena di appuntamenti e clienti inventati. Serve a provare tutto <b>senza toccare telefoni o WhatsApp veri</b>: il telefono e WhatsApp sono <b>simulati dentro il browser</b>. La striscia viola in alto ti ricorda che sei in demo.</p>
+<p>L'idea è: <b>tu fai il cliente</b> nei simulatori, poi <b>fai il titolare</b> nella dashboard e vedi cosa è successo.</p>
+
+<div class="row">
+  <img src="img/01-demo.png">
+  <div class="txt">
+    <h3>Passo 1 – La pagina "Simulatori demo"</h3>
+    <p>Apri <code>/demo</code>. Ci sono 6 riquadri, uno per ogni situazione tipica. Ogni riquadro ti dice <b>cosa dire o scrivere</b>. Clicca il riquadro e si apre il simulatore giusto.</p>
+    <p>In fondo ci sono due pulsanti: <b>Sito pubblico</b> (la pagina che vedono i clienti) e <b>Dashboard</b> (la parte del titolare).</p>
+  </div>
+</div>
+
+<div class="row">
+  <img src="img/02-telefono.png">
+  <div class="txt">
+    <h3>Passo 2 – Fai una telefonata finta</h3>
+    <ol>
+      <li>Premi <b>📞 Chiama l'officina</b>: l'assistente saluta.</li>
+      <li>Premi <b>Parla</b> e parla al microfono (funziona in Chrome), <b>oppure</b> scrivi la frase nel campo "…oppure scrivi cosa dici" e premi <b>Invia</b>.</li>
+      <li>Prova: <i>"Vorrei prenotare un tagliando"</i>. Ti propone 3 orari liberi veri. Rispondi <i>"il primo"</i>, poi dai nome, auto e conferma il numero.</li>
+      <li>Premi <b>Riaggancia</b>. Sotto c'è il link <b>Apri questa chiamata nello storico</b>.</li>
+    </ol>
+    <p class="small">"Audio disturbato" e "Linea caduta" servono a vedere cosa succede quando la chiamata va male (se cade, si crea una richiamata).</p>
+  </div>
+</div>
+</section>
+
+<section class="page">
+<div class="row">
+  <img src="img/03-whatsapp.png">
+  <div class="txt">
+    <h3>Passo 3 – Scrivi su un WhatsApp finto</h3>
+    <p>Stessa cosa, ma per messaggi. Scrivi <i>"Devo fare la revisione"</i>, scegli un orario e dai la targa (es. <code>AB123CD</code>).</p>
+    <p>Il campo "Il tuo numero (simulato)" fa finta di essere il cliente: cambialo per fingere un cliente diverso, poi premi <b>Carica</b>.</p>
+    <p>I messaggi fanno lo stesso percorso di quelli veri di WhatsApp (con gli stessi controlli di sicurezza), ma <b>non escono dal computer</b>.</p>
+  </div>
+</div>
+
+<div class="row">
+  <img src="img/04-accedi.png">
+  <div class="txt">
+    <h3>Passo 4 – Entra come titolare</h3>
+    <p>Vai su <b>Dashboard</b>. In demo non c'è password: scegli un profilo.</p>
+    <ul>
+      <li><b>Marco Rossi – Titolare</b>: vede e può cambiare tutto. Usa questo.</li>
+      <li><b>Giulia Verdi – Accettazione</b>: dipendente, vede l'agenda ma non le impostazioni.</li>
+      <li><b>Gommista Demo Due</b>: un'altra officina, per vedere che i dati non si mescolano.</li>
+    </ul>
+    <p class="small">Quando sarà online vero, l'accesso sarà con email (da fare: "login con Supabase").</p>
+  </div>
+</div>
+</section>
+
+<section class="page">
+<div class="row">
+  <img src="img/05-dashboard.png">
+  <div class="txt">
+    <h3>Passo 5 – La Home del titolare</h3>
+    <p>Qui c'è la giornata: appuntamenti di oggi, <b>prenotazioni da confermare</b> (servizi che il titolare vuole approvare), <b>clienti da richiamare</b> e le urgenze. La campanella mostra gli avvisi.</p>
+    <p>"Assistente attivo" in alto indica che l'assistente sta rispondendo.</p>
+    <p>Il menu in basso porta a <b>Calendario</b>, <b>Richiamate</b>, <b>Storico</b> e <b>Altro</b> (clienti, servizi, orari e chiusure, statistiche, impostazioni).</p>
+  </div>
+</div>
+
+<div class="row">
+  <img src="img/07-richiamate.png">
+  <div class="txt">
+    <h3>Richiamate</h3>
+    <p>Ogni volta che l'assistente non può o non deve rispondere da solo, lascia qui una scheda: chi è, numero, motivo, priorità. Il titolare richiama e segna "fatto".</p>
+    <h3>Storico</h3>
+    <p>Tutte le conversazioni, parola per parola, con le azioni che l'assistente ha fatto (es. "appuntamento creato"). Serve a controllare che lavori bene.</p>
+  </div>
+</div>
+</section>
+
+<section class="page">
+<h3>I 6 scenari della demo</h3>
+<table>
+  <tr><th style="width:30%">Scenario</th><th>Cosa fare</th><th style="width:30%">Cosa controllare dopo</th></tr>
+  <tr><td>1. Tagliando al telefono</td><td>"Vorrei prenotare un tagliando", scegli un orario, conferma.</td><td>Appuntamento in Home e Calendario.</td></tr>
+  <tr><td>2. Revisione su WhatsApp</td><td>"Devo fare la revisione", dai la targa.</td><td>Appuntamento + messaggio di conferma.</td></tr>
+  <tr><td>3. Guasto urgente</td><td>"Il carro attrezzi aspetta, posso portare l'auto?"</td><td>Urgenza in Home + avviso al titolare.</td></tr>
+  <tr><td>4. Rumore strano</td><td>"Sento un rumore quando freno".</td><td>Nessuna diagnosi: richiamata creata.</td></tr>
+  <tr><td>5. Appuntamento manuale</td><td>Dalla dashboard: <b>+ Nuovo appuntamento</b>.</td><td>Quell'orario non viene più proposto ai clienti.</td></tr>
+  <tr><td>6. Storico</td><td>Apri Storico.</td><td>La conversazione completa e le azioni fatte.</td></tr>
+</table>
+
+<div class="box ok"><b>Si può sporcare tutto.</b> Per tornare alla demo pulita: Impostazioni → <b>Strumenti demo</b> → Ripristina. Lì puoi anche simulare guasti ("WhatsApp non funziona", "calendario non raggiungibile") per vedere come reagisce l'app.</div>
+
+<h2>4. Le funzioni, in breve</h2>
+<table>
+  <tr><th style="width:30%">Funzione</th><th>Cosa fa</th></tr>
+  <tr><td>Prenotazioni</td><td>Propone solo orari davvero liberi, rispettando orario, pausa pranzo, ferie, durata del servizio, preavviso minimo e numero massimo di auto al giorno. Due clienti non possono prendere lo stesso posto.</td></tr>
+  <tr><td>Servizi</td><td>Elenco con durata e prezzo indicativo; alcuni possono richiedere la conferma del titolare.</td></tr>
+  <tr><td>Orari e chiusure</td><td>Orario settimanale, ferie, fasce bloccate. Valgono subito per telefono, WhatsApp e sito.</td></tr>
+  <tr><td>Richiamate e urgenze</td><td>Con priorità, promemoria e riepilogo agli orari che scegli.</td></tr>
+  <tr><td>Avvisi al titolare</td><td>Su WhatsApp, email o solo in dashboard; se un avviso non parte, viene ritentato.</td></tr>
+  <tr><td>Clienti</td><td>Scheda con auto, appuntamenti e conversazioni.</td></tr>
+  <tr><td>Privacy</td><td>Scarica o cancella i dati di un cliente o di un numero. Registrazione audio <b>spenta</b>. Trascrizioni conservate per i giorni che scegli.</td></tr>
+  <tr><td>Costi sotto controllo</td><td>Budget mensile per l'intelligenza artificiale: superato il limite, l'assistente passa al cervello gratuito e il titolare riceve un avviso.</td></tr>
+  <tr><td>Statistiche</td><td>Chiamate e messaggi gestiti, appuntamenti presi, richiamate. Non promettono "ore risparmiate": misurano quanto ha lavorato l'assistente.</td></tr>
+</table>
+</section>
+
+<section class="page">
+<h2>5. Collegare WhatsApp (per il test)</h2>
+<p><b>Come funziona.</b> Meta (Facebook) dà gratis un <b>numero WhatsApp di prova</b>. Lo colleghiamo a GarageAssistant. Tu, dal <b>tuo</b> WhatsApp, scrivi a quel numero e l'assistente ti risponde. Il WhatsApp dell'officina <b>non viene toccato</b>.</p>
+
+<div class="diagram">
+  <div class="node"><b>Il tuo WhatsApp</b>scrivi al numero di prova</div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Meta</b>inoltra il messaggio</div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Tunnel</b>indirizzo pubblico verso il tuo Mac</div>
+  <div class="arrow">→</div>
+  <div class="node"><b>GarageAssistant</b>risponde tramite Meta</div>
+</div>
+
+<h3>Cosa fai tu (circa 20 minuti)</h3>
+<ol>
+  <li>Vai su <b>developers.facebook.com</b>, accedi con Facebook e crea un account sviluppatore (gratis).</li>
+  <li>Crea un'app di tipo <b>Business</b> e aggiungi il prodotto <b>WhatsApp</b>.</li>
+  <li>Nella pagina "API Setup" trovi il <b>numero di prova</b>, il <b>Phone number ID</b> e un <b>token temporaneo</b> (dura 24 ore).</li>
+  <li>Sempre lì, nella lista "To", aggiungi <b>il tuo numero di cellulare</b> (ti arriva un codice su WhatsApp).</li>
+  <li>In "Impostazioni app → Di base" copia l'<b>App secret</b>.</li>
+</ol>
+
+<h3>Cosa facciamo insieme</h3>
+<ol>
+  <li>L'App secret va nel file delle chiavi sul Mac (<code>.env.local</code>), mai in chat.</li>
+  <li>Avvio il tunnel, che dà un indirizzo pubblico. Su Meta, in "Configurazione → Webhook", incolli quell'indirizzo e il codice di verifica che ti indico.</li>
+  <li>In GarageAssistant: Impostazioni → <b>Collega WhatsApp</b>, incolli Phone number ID e token. Il token viene salvato cifrato e non viene più mostrato.</li>
+  <li><b>Scrivi tu per primo</b> dal tuo WhatsApp al numero di prova (es. "Vorrei prenotare un tagliando"). Regola di Meta: l'azienda può rispondere liberamente solo entro 24 ore da un messaggio del cliente.</li>
+</ol>
+
+<div class="row">
+  <img src="img/09-collega-whatsapp.png">
+  <div class="txt">
+    <h3>La pagina "Collega WhatsApp"</h3>
+    <p>In alto una lista di controllo: ogni riga diventa verde quando quel pezzo è pronto. Sotto trovi i dati da dare a Meta, il modulo per collegare e un pulsante per mandare un <b>messaggio di prova</b> al tuo numero.</p>
+    <p>Per sicurezza, con l'officina demo i messaggi reali partono <b>solo</b> verso numeri che autorizzi tu, o come risposta a chi ha scritto. I numeri finti della demo non ricevono mai niente.</p>
+  </div>
+</div>
+
+<div class="box warn"><b>Protezione con password.</b> Durante il test l'app è raggiungibile da internet. Per questo ho attivato una <b>password per tutto il sito</b>: il browser la chiede all'apertura (come nome utente scrivi quello che vuoi). La trovi nel file <code>.env.local</code>, alla riga <code>GA_SITE_PASSWORD</code>. Meta passa lo stesso, perché i suoi messaggi sono firmati e vengono verificati.</div>
+</section>
+
+<section class="page">
+<h2>6. A che punto siamo</h2>
+<table>
+  <tr><th style="width:34%">Cosa</th><th>Stato</th></tr>
+  <tr><td>Dashboard, prenotazioni, richiamate, urgenze, storico, privacy, statistiche</td><td>Fatto e testato (65 test automatici + 9 test che usano il browser).</td></tr>
+  <tr><td>Telefono e WhatsApp nella demo</td><td>Simulati, funzionanti.</td></tr>
+  <tr><td>WhatsApp vero (numero di prova Meta)</td><td>Pronto lato app. Mancano il tuo account Meta e un tunnel funzionante.</td></tr>
+  <tr><td>Tunnel</td><td>Programma scaricato e verificato, ma oggi il servizio di prova gratuito di Cloudflare non ha pubblicato l'indirizzo. Da riprovare, o alternativa con account gratuito.</td></tr>
+  <tr><td>Telefono vero</td><td>Serve un fornitore (es. Twilio, Vapi): ha un costo, da scegliere insieme. La linea dell'officina non viene toccata.</td></tr>
+  <tr><td>Intelligenza artificiale (Claude)</td><td>Pronta, spenta finché non si inserisce una chiave. Ora risponde il cervello a regole, gratuito.</td></tr>
+  <tr><td>Login con email, Google Calendar, messa online</td><td>Da fare.</td></tr>
+</table>
+<div class="box info"><b>Backup.</b> Tutto il progetto è salvato su GitHub in un archivio privato separato: <code>serenatammaro/garage-assistant</code>. Le chiavi segrete non sono su GitHub: restano solo sul Mac.</div>
+<div class="box warn"><b>Privacy.</b> Le funzioni privacy aiutano, ma non rendono da sole l'officina conforme al GDPR: servono informativa, nomina dei fornitori e verifiche con un consulente.</div>
+</section>
+
+</body>
+</html>

@@ -58,7 +58,7 @@ export default async function PublicSite({ params }: { params: Promise<{ slug: s
         </section>
         <section>
           <h2 className="mb-3 text-xl font-bold">Dove siamo</h2>
-          <p className="card">{info.address}<br /><a className="text-blue-700 underline" target="_blank" rel="noopener" href={`https://www.openstreetmap.org/search?query=${mapQ}`}>Apri mappa</a></p>
+          <p className="card">{info.address}<br /><a className="text-blue-700 underline" target="_blank" rel="noopener" href={`https://www.google.com/maps/search/?api=1&query=${mapQ}`}>Apri in Google Maps</a></p>
         </section>
         <footer className="border-t pt-4 text-sm text-slate-500">
           <a className="underline" href={`/officina/${slug}/privacy`}>Informativa privacy</a> · Su questo sito risponde un assistente virtuale automatico.

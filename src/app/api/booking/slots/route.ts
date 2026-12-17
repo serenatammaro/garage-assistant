@@ -7,7 +7,7 @@ import { fmtTime } from "@/lib/time";
 import { DateTime } from "luxon";
 
 export async function GET(req: Request) {
-  const rl = rateLimit(`slots:${clientIp(req.headers)}`, 60, 60_000);
+  const rl = await rateLimit(`slots:${clientIp(req.headers)}`, 60, 60_000);
   if (!rl.ok) return json({ error: "Troppe richieste" }, 429);
   const url = new URL(req.url);
   const tenantId = await tenantIdBySlug(url.searchParams.get("slug") ?? "");

@@ -12,7 +12,7 @@ import { clientIp, rateLimit } from "@/lib/ratelimit";
  * webhook app secret and passes it through the same verification + handler as real webhooks.
  * Only works for demo tenants.
  */
-const demoSecret = () => process.env.WHATSAPP_APP_SECRET ?? "demo-app-secret";
+const demoSecret = () => process.env.WHATSAPP_APP_SECRET || "demo-app-secret";
 
 async function demoTenant(slug: string) {
   if (!demoLoginEnabled()) return null;
@@ -23,7 +23,7 @@ async function demoTenant(slug: string) {
 }
 
 export async function POST(req: Request) {
-  const rl = rateLimit(`demo-wa:${clientIp(req.headers)}`, 40, 60_000);
+  const rl = await rateLimit(`demo-wa:${clientIp(req.headers)}`, 40, 60_000);
   if (!rl.ok) return json({ error: "Troppe richieste" }, 429);
   const b = z.object({ slug: z.string(), from: z.string().regex(/^\+?\d{8,15}$/), text: z.string().min(1).max(1000) }).safeParse(await req.json().catch(() => null));
   if (!b.success) return json({ error: "Dati non validi" }, 400);

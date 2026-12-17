@@ -102,7 +102,7 @@ export async function handleWhatsAppWebhook(json: unknown): Promise<InboundResul
         const body = replies.join("\n\n");
         await withTenant(tenantId, async (tx) => {
           const t = await currentTenant(tx);
-          const sent = await sendMessage(tx, t, "whatsapp", from, body);
+          const sent = await sendMessage(tx, t, "whatsapp", from, body, { simulatedOnly: v.metadata.phone_number_id.startsWith("demo:"), replyToInbound: true });
           if (!sent.ok) {
             await tx.query(
               "insert into interaction_events (tenant_id, interaction_id, type, detail) values (app_current_tenant(), $1, 'whatsapp.reply_failed', $2)",

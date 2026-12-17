@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import { withSystem, withTenant, type Queryable } from "./db";
 import { reconcileCalendar } from "./booking/appointments";
-import { notifyOwner } from "./notifications";
+import { notifyOwner, retryFailedNotifications } from "./notifications";
 import { currentTenant } from "./tenants";
 import { fmtTime, nowUtc } from "./time";
 
@@ -87,6 +87,7 @@ export async function runTenantJobs(id: string, now = nowUtc()) {
       reminders: await runCallbackReminders(id),
       retention: await runRetention(id),
       calendar: await reconcileCalendar(id),
+      notifications: await withTenant(id, (tx) => retryFailedNotifications(tx)),
     };
   } catch (e) {
     return { error: (e as Error).message };
@@ -97,6 +98,7 @@ export async function runAllJobs(now = nowUtc()) {
   const tenants = await withSystem((tx) => tx.query<{ id: string }>("select id from tenants"));
   const report: Record<string, unknown> = {};
   for (const { id } of tenants) report[id] = await runTenantJobs(id, now);
+  await withSystem((tx) => tx.query("delete from rate_limits where window_start < now() - interval '1 day'"));
   return { ranAt: now.toISO(), tenants: report };
 }
 

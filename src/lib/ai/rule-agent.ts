@@ -48,6 +48,8 @@ interface RB {
 
 const t = getDict("it").agent;
 
+const HOURS_WORDS = ["orari", "orario", "aperti", "aprite", "apertura", "chiudete", "chiusi", "a che ora"];
+
 export class RuleAgent implements Agent {
   name = "rules";
 
@@ -145,7 +147,11 @@ export class RuleAgent implements Agent {
 
   private matchFaq(tenant: Tenant, text: string) {
     const nt = norm(text);
-    return tenant.settings.faq.find((f) => f.keywords.some((k) => nt.includes(norm(k)))) ?? null;
+    const custom = tenant.settings.faq.find((f) => f.keywords.some((k) => nt.includes(norm(k))));
+    if (custom) return custom;
+    // Built-in: opening hours always come from the approved schedule, even without a configured FAQ.
+    if (HOURS_WORDS.some((k) => nt.includes(k))) return { q: "Quali sono gli orari?", a: "__HOURS__", keywords: [] };
+    return null;
   }
 
   private serviceList(services: ServiceRow[]) {

@@ -25,7 +25,7 @@ test("owner dashboard home loads on mobile without horizontal scroll", async ({ 
   await expect(page.getByText("Clienti da richiamare")).toBeVisible();
   await expect(page.getByText(/Assistente attivo/)).toBeVisible();
   await noHorizontalOverflow(page);
-  for (const p of ["calendario", "richiamate", "storico", "clienti", "servizi", "impostazioni", "statistiche"]) {
+  for (const p of ["calendario", "richiamate", "storico", "clienti", "servizi", "orari", "impostazioni", "impostazioni/whatsapp", "statistiche"]) {
     await page.goto(`/dashboard/${p}`);
     await expect(page.locator("h1")).toBeVisible();
     await noHorizontalOverflow(page);
@@ -97,4 +97,26 @@ test("WhatsApp simulator round-trip", async ({ page }) => {
   await page.getByTestId("wa-input").fill("Che orari fate?");
   await page.getByRole("button", { name: "➤" }).click();
   await expect(page.getByTestId("wa-log")).toContainText("Lunedì 08:00–12:00");
+});
+
+test("owner adds a closure and removes it again", async ({ page }) => {
+  await login(page, /Marco Rossi/);
+  await page.goto("/dashboard/orari");
+  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Aggiungi chiusura" }) });
+  await form.getByLabel("Dal").fill("2027-02-03");
+  await form.getByLabel("Motivo").fill("Inventario e2e");
+  await form.getByRole("button", { name: "Aggiungi chiusura" }).click();
+  await expect(page.getByText("Inventario e2e")).toBeVisible();
+  await page.getByRole("button", { name: /Elimina chiusura mer 3 feb 2027/ }).click();
+  await expect(page.getByText("Inventario e2e")).toHaveCount(0);
+});
+
+test("WhatsApp settings page never shows a stored token and staff cannot open it", async ({ page }) => {
+  await login(page, /Marco Rossi/);
+  await page.goto("/dashboard/impostazioni/whatsapp");
+  await expect(page.getByRole("heading", { name: "WhatsApp" })).toBeVisible();
+  await expect(page.getByLabel("Token di accesso")).toHaveValue("");
+  await login(page, /Giulia Verdi/);
+  await page.goto("/dashboard/impostazioni/whatsapp");
+  await expect(page).toHaveURL(/errore=permessi/);
 });

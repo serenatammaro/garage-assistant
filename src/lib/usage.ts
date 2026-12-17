@@ -45,3 +45,21 @@ export async function aiBudgetExceeded(tx: Queryable): Promise<boolean> {
   );
   return Number(r?.n ?? 0) >= t.settings.usage_limits.ai_requests_per_day;
 }
+
+/** Tell the owner once per day that paid AI was paused because a spending limit was reached. */
+export async function alertLimitReachedOnce(tx: Queryable) {
+  const seen = await one<{ n: string }>(
+    tx,
+    "select count(*) as n from notifications where kind = 'system' and channel = 'dashboard' and title = $1 and created_at > now() - interval '1 day'",
+    [LIMIT_ALERT_TITLE],
+  );
+  if (Number(seen?.n ?? 0) > 0) return false;
+  const { notifyOwner } = await import("./notifications");
+  await notifyOwner(tx, {
+    kind: "system",
+    title: LIMIT_ALERT_TITLE,
+    body: "Raggiunto il limite di spesa o di richieste IA. L'assistente continua a rispondere in modalità base (gratuita). Puoi cambiare i limiti in Impostazioni.",
+  });
+  return true;
+}
+export const LIMIT_ALERT_TITLE = "Limite di spesa IA raggiunto";

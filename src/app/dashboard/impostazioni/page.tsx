@@ -2,7 +2,7 @@ import { Badge, PageTitle, Section, SimTag } from "@/components/ui";
 import { dash } from "@/lib/dash";
 import { hoursText } from "@/lib/ai/tools";
 import { monthSpendEur } from "@/lib/usage";
-import { resetDemo, runJobsNow, saveSettings, setDemoFailure, toggleReceptionist } from "../../actions";
+import { erasePhoneAction, resetDemo, runJobsNow, saveSettings, setDemoFailure, toggleReceptionist } from "../../actions";
 
 const INTEGRATION_LABEL: Record<string, string> = {
   calendar: "Calendario esterno", telephony: "Telefonia / voce", whatsapp: "WhatsApp Business", ai: "Intelligenza artificiale", wms: "Gestionale officina",
@@ -114,6 +114,30 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {canEdit && <button className="btn-primary sticky bottom-20 md:bottom-4">Salva impostazioni</button>}
       </form>
 
+      {canEdit && (
+        <Section title="Richieste privacy per numero di telefono">
+          <div className="card grid gap-3 text-sm">
+            <p className="text-slate-600">Per chi ha chiamato o scritto ma non è in anagrafica. Per i clienti in anagrafica usa la scheda cliente.</p>
+            <form method="post" action="/dashboard/privacy/export" className="grid gap-2">
+              <label className="label" htmlFor="f-pphone">Numero di telefono</label>
+              <input id="f-pphone" name="phone" type="tel" className="input" required />
+              <button className="btn-secondary">Scarica i dati (JSON)</button>
+            </form>
+            <details>
+              <summary className="cursor-pointer font-semibold text-red-700">Cancella i dati di un numero…</summary>
+              <form action={erasePhoneAction} className="mt-2 grid gap-2">
+                <p>Elimina conversazioni, richiamate, urgenze, messaggi e l&apos;eventuale scheda cliente collegati al numero. <b>Non si può annullare.</b></p>
+                <label className="label" htmlFor="f-ephone">Numero di telefono</label>
+                <input id="f-ephone" name="phone" type="tel" className="input" required />
+                <label className="label" htmlFor="f-econfirm">Scrivi CANCELLA per confermare</label>
+                <input id="f-econfirm" name="confirm" className="input" autoComplete="off" required />
+                <button className="btn-danger">Cancella definitivamente</button>
+              </form>
+            </details>
+          </div>
+        </Section>
+      )}
+
       <Section title="Integrazioni">
         <ul className="grid gap-2">
           {data.integrations.map((i) => {
@@ -126,7 +150,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             );
           })}
         </ul>
-        <p className="mt-2 text-xs text-slate-500">Telefono reale, WhatsApp reale e Google Calendar richiedono configurazione e approvazione (vedi INTEGRATIONS.md).</p>
+        {canEdit && <a href="/dashboard/impostazioni/whatsapp" className="btn-secondary mt-3 w-full">Collega WhatsApp (Meta Cloud API)</a>}
+        <p className="mt-2 text-xs text-slate-500">Telefono reale e Google Calendar richiedono configurazione e approvazione (vedi INTEGRATIONS.md).</p>
       </Section>
 
       {tenant.is_demo && canEdit && (

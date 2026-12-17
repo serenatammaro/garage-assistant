@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 – 2026-12-17 (phase 4, part 1)
+
+### Added
+- Opening hours, closures and blocked periods editor (`/dashboard/orari`).
+- GDPR: JSON export and erasure per customer or per phone number; audit log append-only for the app role.
+- Notification outbox: undelivered owner notifications retried (4 attempts, 5/15/45 min backoff).
+- Rate limits stored in Postgres; owner alerted once a day when the AI spending limit is reached.
+- WhatsApp Cloud API connection screen with test message; real-test guide (`docs/WHATSAPP_TEST.md`).
+- Optional site password (`GA_SITE_PASSWORD`) for tunnels/test deploys; webhooks stay reachable.
+- Opening-hours questions are answered from the schedule even without a configured FAQ.
+
+### Fixed
+- Demo simulator traffic and fictional demo numbers can no longer trigger real WhatsApp messages.
+- An empty `WHATSAPP_APP_SECRET` is treated as unset.
+
+
 ## 0.1.0 – 2026-12-17 (alpha, local demo)
 
 ### Added

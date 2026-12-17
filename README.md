@@ -47,8 +47,11 @@ Next.js 16 (App Router, server actions) · TypeScript · Tailwind 4 · Postgres 
 | Booking engine (hours, lunch break, closures, holidays, limits, resources, idempotency, no double booking, DST) | **Implemented and tested** |
 | Rules-based receptionist (Italian, offline) on chat / WhatsApp / voice | **Implemented and tested** |
 | Dashboard, public site, callbacks, urgent workflow, history, audit, analytics, jobs | **Implemented**, covered by unit + E2E tests |
+| Opening hours / closures / blocked periods editor | **Implemented and tested** (Orari e chiusure) |
+| GDPR export / erasure per customer or phone number | **Implemented and tested** (customer page, Settings) |
+| Notification outbox with retries, DB-backed rate limits, AI limit alert | **Implemented and tested** |
 | Calendar | **Sandbox (simulated)** is the default. Google Calendar adapter written, tested only with mocked HTTP — **not verified against Google** |
-| WhatsApp | **Simulated** (demo simulator sends correctly signed webhooks). Cloud API sender/webhook code written, **not verified against Meta** |
+| WhatsApp | **Simulated** by default. Cloud API connection screen, sender and webhook implemented and tested with mocked Meta HTTP; **not yet verified against Meta** — step-by-step real test: [docs/WHATSAPP_TEST.md](docs/WHATSAPP_TEST.md) |
 | Voice / telephony | **Simulated** (browser phone simulator, Web Speech API). Provider-neutral event API exists; **no provider connected**, no number provisioned |
 | LLM agent (Claude) | Implemented with validated tools, budget limits and fallback; **not exercised against the live API** in this phase (no credential configured) |
 | Notifications (SMS / email) | Dashboard notifications real; WhatsApp via mock sender; **SMS/email senders not implemented** |
@@ -62,6 +65,7 @@ Next.js 16 (App Router, server actions) · TypeScript · Tailwind 4 · Postgres 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – structure, tenancy, booking, AI, channels, jobs
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) – requirement-by-requirement status
 - [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) – Google Calendar, WhatsApp, voice providers, telephony modes
+- [docs/WHATSAPP_TEST.md](docs/WHATSAPP_TEST.md) – real WhatsApp test with Meta's free test number (Italian)
 - [docs/COSTS.md](docs/COSTS.md) – cost model, limits, what is measured vs estimated
 - [docs/SECURITY.md](docs/SECURITY.md) – security controls, GDPR outstanding items
 - [docs/TEST_PLAN.md](docs/TEST_PLAN.md) – automated and manual tests

@@ -12,6 +12,7 @@ const main = [
 const extra = [
   ["/dashboard/clienti", "👥", "Clienti"],
   ["/dashboard/servizi", "🔧", "Servizi"],
+  ["/dashboard/orari", "🕗", "Orari e chiusure"],
   ["/dashboard/statistiche", "📊", "Statistiche"],
   ["/dashboard/impostazioni", "⚙️", "Impostazioni"],
 ] as const;

@@ -6,9 +6,10 @@ Schema + RLS, booking engine, rules receptionist + optional LLM agent, simulated
 ## Next – Phase 4: production foundations (no paid services needed)
 1. Supabase project (free tier, EU region) → run migrations with `DATABASE_URL`, verify RLS role switching on hosted Postgres. *Requires creating an account – approval needed.*
 2. Supabase Auth (magic link / password + MFA for owners), invitations for staff; disable demo login in production.
-3. Settings UI for opening hours, closures/holidays, blocked periods, FAQ.
-4. Customer data export / erasure; retention settings per data type.
-5. Outbox for notifications; DB-backed rate limiting; CSP.
+3. ✅ Settings UI for opening hours, closures/holidays, blocked periods (FAQ editor still to do).
+4. ✅ Customer data export / erasure (retention per data type still to do).
+5. ✅ Outbox retries for notifications; ✅ DB-backed rate limiting; CSP still to do.
+5b. ✅ WhatsApp Cloud API connection screen + real-test guide; optional site password for tunnels.
 6. Google Calendar OAuth connect flow and test with a test Google account.
 
 ## Phase 5: real channels (each needs explicit approval)

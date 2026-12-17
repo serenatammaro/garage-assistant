@@ -29,19 +29,35 @@ class MockSender implements MessageSender {
   }
 }
 
+export interface SendOpts {
+  forceFail?: boolean;
+  /** Traffic from the demo simulator: never leaves the server, even if a real WhatsApp is connected. */
+  simulatedOnly?: boolean;
+  /** Reply to a real inbound message from this same number (the person wrote to us first). */
+  replyToInbound?: boolean;
+  /** Recipient, used for the demo-tenant allowlist. */
+  to?: string;
+}
+
 export async function getSender(
   tx: Queryable,
   tenant: Tenant,
   channel: MessageChannel,
-  opts: { forceFail?: boolean } = {},
+  opts: SendOpts = {},
 ): Promise<MessageSender> {
   const demo = tenant.settings.demo;
+  if (channel === "whatsapp" && opts.simulatedOnly) return new MockSender("whatsapp", demo.fail_whatsapp || !!opts.forceFail);
   if (channel === "whatsapp") {
     const cfg = await one<{ enabled: boolean; provider: string; config: Record<string, string>; secrets_encrypted: string | null }>(
       tx,
       "select enabled, provider, config, secrets_encrypted from integration_configs where kind = 'whatsapp'",
     );
     if (cfg?.enabled && cfg.provider === "cloud_api") {
+      // Demo workshops hold fictional numbers: real sends only to numbers the owner enabled, or as replies.
+      const allowed = ((cfg.config as unknown as { allowedRecipients?: string[] }).allowedRecipients ?? []);
+      if (tenant.is_demo && !opts.replyToInbound && !(opts.to && allowed.includes(opts.to))) {
+        return new MockSender("whatsapp", demo.fail_whatsapp || !!opts.forceFail);
+      }
       const s = decryptSecret(cfg.secrets_encrypted);
       return new WhatsAppCloudSender(cfg.config.phoneNumberId ?? "", s.accessToken ?? "");
     }
@@ -58,9 +74,9 @@ export async function sendMessage(
   channel: MessageChannel,
   to: string,
   body: string,
-  opts: { forceFail?: boolean } = {},
+  opts: SendOpts = {},
 ): Promise<{ ok: boolean; error?: string; simulated: boolean; provider: string }> {
-  const sender = await getSender(tx, tenant, channel, opts);
+  const sender = await getSender(tx, tenant, channel, { ...opts, to });
   try {
     const { providerMessageId } = await sender.send(to, body);
     await tx.query(

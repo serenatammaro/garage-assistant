@@ -276,3 +276,132 @@ export async function runJobsNow() {
   await runTenantJobs(s.tenantId);
   revalidatePath("/dashboard", "layout");
 }
+
+// ------------------------------------------------------------- opening hours, closures, blocked periods
+export async function saveHours(formData: FormData) {
+  const s = await requireSession(["owner", "admin"]);
+  const { saveOpeningHours } = await import("@/lib/schedule");
+  const days = [1, 2, 3, 4, 5, 6, 7].map((d) => ({
+    weekday: d,
+    open: formData.get(`open_${d}`) === "on",
+    opens: str(formData, `opens_${d}`) ?? undefined,
+    closes: str(formData, `closes_${d}`) ?? undefined,
+    break_start: str(formData, `bs_${d}`) ?? undefined,
+    break_end: str(formData, `be_${d}`) ?? undefined,
+  }));
+  let err: string | null = null;
+  try {
+    await withTenant(s.tenantId, async (tx) => {
+      await saveOpeningHours(tx, days);
+      await audit(tx, { type: "user", id: s.userId }, "opening_hours.updated", "tenant", s.tenantId, { days });
+    });
+  } catch (e) {
+    err = e instanceof z.ZodError ? e.issues[0]?.message ?? "Valori non validi" : "Valori non validi";
+  }
+  revalidatePath("/dashboard", "layout");
+  redirect(err ? `/dashboard/orari?errore=${encodeURIComponent(err)}` : "/dashboard/orari?ok=1");
+}
+
+export async function scheduleChange(formData: FormData) {
+  const s = await requireSession(["owner", "admin"]);
+  const sch = await import("@/lib/schedule");
+  const op = z.enum(["add_closure", "del_closure", "add_block", "del_block"]).parse(str(formData, "op"));
+  let err: string | null = null;
+  try {
+    await withTenant(s.tenantId, async (tx) => {
+      const actor = { type: "user" as const, id: s.userId };
+      if (op === "add_closure") {
+        const id = await sch.addClosure(tx, { starts_on: str(formData, "starts_on") ?? "", ends_on: str(formData, "ends_on") ?? str(formData, "starts_on") ?? "", reason: str(formData, "reason") ?? undefined });
+        await audit(tx, actor, "closure.created", "closure", id);
+      } else if (op === "add_block") {
+        const tz = (await currentTenant(tx)).timezone;
+        const id = await sch.addBlockedPeriod(tx, tz, { date: str(formData, "date") ?? "", from: str(formData, "from") ?? "", to: str(formData, "to") ?? "", reason: str(formData, "reason") ?? undefined });
+        await audit(tx, actor, "blocked_period.created", "blocked_period", id);
+      } else if (op === "del_closure") {
+        await sch.deleteClosure(tx, str(formData, "id") ?? "");
+        await audit(tx, actor, "closure.deleted", "closure", str(formData, "id"));
+      } else {
+        await sch.deleteBlockedPeriod(tx, str(formData, "id") ?? "");
+        await audit(tx, actor, "blocked_period.deleted", "blocked_period", str(formData, "id"));
+      }
+    });
+  } catch (e) {
+    err = e instanceof z.ZodError ? e.issues[0]?.message ?? "Valori non validi" : "Operazione non riuscita";
+  }
+  revalidatePath("/dashboard", "layout");
+  redirect(err ? `/dashboard/orari?errore=${encodeURIComponent(err)}` : "/dashboard/orari?ok=1");
+}
+
+// ------------------------------------------------------------- GDPR: customer erasure (owner/admin)
+export async function eraseCustomerAction(formData: FormData) {
+  const s = await requireSession(["owner", "admin"]);
+  const id = z.uuid().parse(str(formData, "id"));
+  if (str(formData, "confirm")?.toUpperCase() !== "CANCELLA") redirect(`/dashboard/clienti/${id}?errore=${encodeURIComponent("Scrivi CANCELLA per confermare")}`);
+  const { eraseCustomer } = await import("@/lib/privacy");
+  await withTenant(s.tenantId, async (tx) => {
+    if (await eraseCustomer(tx, id)) await audit(tx, { type: "user", id: s.userId }, "customer.erased", "customer", id);
+  });
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/clienti?cancellato=1");
+}
+
+export async function erasePhoneAction(formData: FormData) {
+  const s = await requireSession(["owner", "admin"]);
+  if (str(formData, "confirm")?.toUpperCase() !== "CANCELLA") redirect(`/dashboard/impostazioni?errore=${encodeURIComponent("Scrivi CANCELLA per confermare")}`);
+  const { eraseByPhone } = await import("@/lib/privacy");
+  const ok = await withTenant(s.tenantId, async (tx) => {
+    const done = await eraseByPhone(tx, str(formData, "phone") ?? "");
+    if (done) await audit(tx, { type: "user", id: s.userId }, "privacy.phone_erased", "tenant", s.tenantId);
+    return done;
+  });
+  revalidatePath("/dashboard", "layout");
+  redirect(ok ? "/dashboard/impostazioni?ok=1" : `/dashboard/impostazioni?errore=${encodeURIComponent("Numero non valido")}`);
+}
+
+// ------------------------------------------------------------- WhatsApp Cloud API connection (owner/admin)
+export async function connectWhatsAppAction(formData: FormData) {
+  const s = await requireSession(["owner", "admin"]);
+  const wa = await import("@/lib/integrations/whatsapp/connect");
+  const back = "/dashboard/impostazioni/whatsapp";
+  const input = { phoneNumberId: str(formData, "phoneNumberId") ?? "", accessToken: str(formData, "accessToken") ?? "", displayNumber: str(formData, "displayNumber") ?? undefined };
+  const parsed = wa.ConnectSchema.safeParse(input);
+  if (!parsed.success) redirect(`${back}?errore=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Dati non validi")}`);
+  if (await wa.numberUsedElsewhere(parsed.data.phoneNumberId, s.tenantId)) redirect(`${back}?errore=${encodeURIComponent("Questo numero è già collegato a un'altra officina")}`);
+  await withTenant(s.tenantId, async (tx) => {
+    await wa.connectWhatsApp(tx, parsed.data);
+    await audit(tx, { type: "user", id: s.userId }, "integration.whatsapp_connected", "integration", "whatsapp", { phoneNumberId: parsed.data.phoneNumberId });
+  });
+  revalidatePath("/dashboard", "layout");
+  redirect(`${back}?ok=collegato`);
+}
+
+export async function disconnectWhatsAppAction() {
+  const s = await requireSession(["owner", "admin"]);
+  const { disconnectWhatsApp } = await import("@/lib/integrations/whatsapp/connect");
+  await withTenant(s.tenantId, async (tx) => {
+    await disconnectWhatsApp(tx);
+    await audit(tx, { type: "user", id: s.userId }, "integration.whatsapp_disconnected", "integration", "whatsapp");
+  });
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/impostazioni/whatsapp?ok=scollegato");
+}
+
+/** Sends one test message to the number the owner types (must be an allowed recipient on Meta test numbers). */
+export async function sendWhatsAppTestAction(formData: FormData) {
+  const s = await requireSession(["owner", "admin"]);
+  const { PhoneSchema } = await import("@/lib/booking/appointments");
+  const { sendMessage } = await import("@/lib/integrations/messaging");
+  const back = "/dashboard/impostazioni/whatsapp";
+  const to = PhoneSchema.safeParse(str(formData, "to") ?? "");
+  if (!to.success) redirect(`${back}?errore=${encodeURIComponent("Numero non valido: usa il formato +39…")}`);
+  const { allowRecipient } = await import("@/lib/integrations/whatsapp/connect");
+  const dest = to.data.startsWith("+") ? to.data : `+39${to.data}`;
+  const res = await withTenant(s.tenantId, async (tx) => {
+    const t = await currentTenant(tx);
+    await allowRecipient(tx, dest);
+    const r = await sendMessage(tx, t, "whatsapp", dest, `Messaggio di prova da GarageAssistant per ${t.name}. Se lo leggi, l'invio funziona. Rispondi "ciao" per provare l'assistente.`);
+    await audit(tx, { type: "user", id: s.userId }, "integration.whatsapp_test", "integration", "whatsapp", { ok: r.ok, simulated: r.simulated });
+    return r;
+  });
+  redirect(res.ok ? `${back}?ok=${res.simulated ? "simulato" : "inviato"}` : `${back}?errore=${encodeURIComponent(res.error ?? "Invio non riuscito")}`);
+}

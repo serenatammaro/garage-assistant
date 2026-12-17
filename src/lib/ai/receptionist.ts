@@ -3,7 +3,7 @@ import { getDict } from "@/i18n";
 import { createCallback } from "@/lib/callbacks";
 import { addEvent, addMessage, endInteraction, getInteraction, startInteraction, updateInteraction, type Channel } from "@/lib/history";
 import { currentTenant } from "@/lib/tenants";
-import { aiBudgetExceeded, recordUsage } from "@/lib/usage";
+import { aiBudgetExceeded, alertLimitReachedOnce, recordUsage } from "@/lib/usage";
 import { LlmAgent } from "./llm-agent";
 import { RuleAgent } from "./rule-agent";
 import { loadState, patchState, type ToolContext } from "./tools";
@@ -35,6 +35,7 @@ async function selectAgent(tenantId: string, interactionId: string): Promise<{ a
     if (!wantsLlm || state.agent_fallback || state.agent === "rules") return { agent: rules, simulateFailure: false };
     if (await aiBudgetExceeded(tx)) {
       await addEvent(tx, interactionId, "usage.limit_reached", { fallback: "rules" });
+      await alertLimitReachedOnce(tx);
       return { agent: rules, simulateFailure: false };
     }
     return { agent: llmFactory(), simulateFailure: false };

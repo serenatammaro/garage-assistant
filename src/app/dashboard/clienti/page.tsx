@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Empty, PageTitle } from "@/components/ui";
 import { dash } from "@/lib/dash";
 
-export default async function Customers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q } = await searchParams;
+export default async function Customers({ searchParams }: { searchParams: Promise<{ q?: string; cancellato?: string }> }) {
+  const { q, cancellato } = await searchParams;
   const rows = await dash((tx) =>
     tx.query<Record<string, any>>(
       `select c.*, (select string_agg(coalesce(v.make,'') || ' ' || coalesce(v.model,'') || coalesce(' ' || v.plate, ''), ', ') from vehicles v where v.customer_id = c.id) as vehicles,
@@ -18,7 +18,8 @@ export default async function Customers({ searchParams }: { searchParams: Promis
   return (
     <div>
       <PageTitle title="Clienti" subtitle="Anagrafica essenziale: solo i dati necessari al servizio." />
-      <form className="mb-4 flex gap-2"><input className="input" name="q" defaultValue={q} placeholder="Nome, telefono o targa" /><button className="btn-primary">Cerca</button></form>
+      {cancellato && <p className="mb-3 rounded-xl bg-emerald-50 p-3 text-emerald-800">Dati del cliente cancellati.</p>}
+      <form className="mb-4 flex gap-2"><input className="input" name="q" aria-label="Cerca cliente" defaultValue={q} placeholder="Nome, telefono o targa" /><button className="btn-primary">Cerca</button></form>
       {rows.length === 0 ? <Empty>Nessun cliente.</Empty> : (
         <ul className="grid gap-2">
           {rows.map((c) => (

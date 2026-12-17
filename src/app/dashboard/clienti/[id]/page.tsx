@@ -5,17 +5,19 @@ import { Badge, channelIcon, PageTitle, Section, SimTag, statusTone } from "@/co
 import { getDict } from "@/i18n";
 import { dash } from "@/lib/dash";
 import { MockWmsProvider } from "@/lib/integrations/wms";
+import { eraseCustomerAction } from "../../../actions";
 
 const d = getDict("it");
 
-export default async function Customer({ params }: { params: Promise<{ id: string }> }) {
+export default async function Customer({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ errore?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const data = await dash(async (tx, tenant) => {
+  const data = await dash(async (tx, tenant, s) => {
     const [c] = await tx.query<Record<string, any>>("select * from customers where id = $1", [id]);
     if (!c) return null;
     return {
-      tz: tenant.timezone, isDemo: tenant.is_demo, c,
+      tz: tenant.timezone, isDemo: tenant.is_demo, c, canEdit: s.role !== "staff",
       vehicles: await tx.query<Record<string, any>>("select * from vehicles where customer_id = $1", [id]),
       appts: await tx.query<Record<string, any>>("select a.*, s.name as service_name from appointments a join services s on s.id = a.service_id where customer_id = $1 order by starts_at desc", [id]),
       interactions: await tx.query<Record<string, any>>("select * from interactions where customer_id = $1 order by started_at desc limit 20", [id]),
@@ -29,6 +31,7 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
     <div className="max-w-2xl">
       <Link href="/dashboard/clienti" className="text-sm text-blue-700 underline">‹ Clienti</Link>
       <PageTitle title={data.c.name ?? "Cliente"} subtitle={data.c.phone} action={<a href={`tel:${data.c.phone}`} className="btn-primary btn-sm">📞 Chiama</a>} />
+      {sp.errore && <p className="mb-3 rounded-xl bg-red-50 p-3 text-red-800">{sp.errore}</p>}
       {data.c.notes && <p className="card mb-4 text-sm">{data.c.notes}</p>}
       <Section title="Veicoli">
         <ul className="grid gap-2">{data.vehicles.map((v) => (
@@ -52,6 +55,23 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
               <p key={`${h.plate}-${k}`}>{h.plate} · {it.date} · {it.description}</p>
             )))}
             <p className="mt-2 text-xs text-slate-500">Dati FITTIZI. Nessun collegamento reale con il gestionale dell&apos;officina. L&apos;assistente non usa questi dati nelle risposte.</p>
+          </div>
+        </Section>
+      )}
+      {data.canEdit && (
+        <Section title="Privacy (GDPR)">
+          <div className="card grid gap-3 text-sm">
+            <a href={`/dashboard/clienti/${data.c.id}/export`} className="btn-secondary">Scarica tutti i dati del cliente (JSON)</a>
+            <details>
+              <summary className="cursor-pointer font-semibold text-red-700">Cancella i dati del cliente…</summary>
+              <form action={eraseCustomerAction} className="mt-2 grid gap-2">
+                <p>Elimina nome, telefono, veicoli, messaggi e richiamate di questo cliente. Gli appuntamenti restano senza dati personali. <b>Non si può annullare.</b> Le copie su calendari o servizi esterni vanno rimosse anche lì.</p>
+                <input type="hidden" name="id" value={data.c.id} />
+                <label className="label" htmlFor="f-confirm">Scrivi CANCELLA per confermare</label>
+                <input id="f-confirm" name="confirm" className="input" autoComplete="off" required />
+                <button className="btn-danger">Cancella definitivamente</button>
+              </form>
+            </details>
           </div>
         </Section>
       )}

@@ -13,7 +13,11 @@
 | Input validation | zod on all API routes, server actions and AI tools; phone and plate normalisation |
 | AI safety | Tools are the only way to act; booking only on server-offered slot ids; customer text marked as untrusted data; no prices/diagnoses/invented availability; AI disclosure; budget limits; fallback on failure |
 | Identity | Caller ID / WhatsApp number never treated as proof of identity: changes require phone **and** plate; mismatches disclose nothing |
-| Abuse | Per-IP/per-thread rate limits on public endpoints (in-memory – see limitations) |
+| Abuse | Per-IP rate limits on public endpoints, stored in Postgres (shared across instances, fail-open) |
+| Exposure | Optional site-wide password `GA_SITE_PASSWORD` (HTTP Basic) for tunnels/test deploys; provider webhooks stay reachable and keep their own authentication |
+| Real messaging from demo data | Demo simulator traffic is always simulated; on demo workshops real WhatsApp messages only go to owner-enabled numbers or as replies to inbound messages |
+| Audit integrity | `audit_log` is append-only for the app role (no UPDATE/DELETE grant) |
+| Data-subject rights | JSON export and erasure per customer (customer page) or per phone number (Settings); appointments kept without personal data |
 | HTTP | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, no `X-Powered-By` |
 | Audit | `audit_log` for every state change with actor; unified interaction history |
 | Privacy defaults | Call recording **off**; transcript storage configurable; retention purge job (`retention_days`); public privacy notice per workshop |
@@ -22,10 +26,9 @@
 ## Known limitations / to do before production
 
 1. **Supabase Auth** (or equivalent) with MFA for owners; the demo login must be disabled (`DEMO_MODE=false`).
-2. Rate limiter is in-memory per instance → move to Postgres/Redis-backed limiter.
 3. Content-Security-Policy not yet defined (Next inline scripts need nonces).
-4. Urgent notification is dispatched inside the DB transaction; move to an outbox for retries.
-5. Data-subject rights tooling: export and erasure/anonymisation of a customer (data model supports it, no UI/API yet).
+4. Notifications are attempted inside the DB transaction (failures are now retried by the outbox job); a fully asynchronous dispatcher is still preferable at scale.
+5. Erasure does not reach copies held by providers (Google Calendar events, Meta/WhatsApp, telephony) or free text inside audit details; these need a documented manual procedure.
 6. Backups, point-in-time recovery and restore test on the production database.
 7. Security review of the LLM agent against live traffic (red-team prompts in Italian), and monitoring of refusals/fallbacks.
 8. Dependency scanning and secret scanning in CI.

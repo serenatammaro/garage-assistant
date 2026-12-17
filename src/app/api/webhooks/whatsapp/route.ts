@@ -12,7 +12,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const rl = rateLimit(`wa:${clientIp(req.headers)}`, 120, 60_000);
+  const rl = await rateLimit(`wa:${clientIp(req.headers)}`, 120, 60_000);
   if (!rl.ok) return json({ error: "rate limited" }, 429);
   const raw = await req.text();
   if (!verifySignature(raw, req.headers.get("x-hub-signature-256"))) return json({ error: "invalid signature" }, 401);

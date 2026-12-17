@@ -17,7 +17,7 @@ Behaviour: the internal DB stays the source of truth. If Google is unreachable a
 
 ## 2. WhatsApp Business Platform (Cloud API)
 
-Status: webhook receiver (verify token, signature, dedup, tenant resolution by `phone_number_id`) and Graph API sender written; exercised only through the local simulator.
+Status: webhook receiver (verify token, signature, dedup, tenant resolution by `phone_number_id`), Graph API sender and a connection screen (Settings → Collega WhatsApp) implemented; tested with mocked Meta HTTP and the local simulator, **not yet against Meta**. Step-by-step real test with Meta's free test number: [WHATSAPP_TEST.md](WHATSAPP_TEST.md).
 
 Requirements and decisions before go-live (owner must decide; **the existing WhatsApp Business account must not be modified without approval**):
 - **Number compatibility**: a number registered on the WhatsApp Business *app* cannot be used on the Cloud API at the same time; migrating it (or using a new number) is a business decision.

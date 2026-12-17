@@ -11,7 +11,7 @@ import { clientIp, rateLimit } from "@/lib/ratelimit";
  * header that a voice-provider adapter would send.
  */
 export async function POST(req: Request) {
-  const rl = rateLimit(`voice:${clientIp(req.headers)}`, 60, 60_000);
+  const rl = await rateLimit(`voice:${clientIp(req.headers)}`, 60, 60_000);
   if (!rl.ok) return json({ error: "Troppe richieste" }, 429);
   const body = await req.json().catch(() => null);
   if (!body || typeof body.tenant_slug !== "string") return json({ error: "bad request" }, 400);

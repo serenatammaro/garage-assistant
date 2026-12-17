@@ -13,14 +13,19 @@ export class WhatsAppCloudSender implements MessageSender {
   constructor(private phoneNumberId: string, private accessToken: string, private fetchFn: typeof fetch = fetch) {}
 
   async send(to: string, body: string) {
-    const version = process.env.WHATSAPP_GRAPH_VERSION ?? "v21.0";
+    const version = process.env.WHATSAPP_GRAPH_VERSION ?? "v23.0";
     const res = await this.fetchFn(`https://graph.facebook.com/${version}/${this.phoneNumberId}/messages`, {
       method: "POST",
       headers: { authorization: `Bearer ${this.accessToken}`, "content-type": "application/json" },
       body: JSON.stringify({ messaging_product: "whatsapp", to: to.replace(/^\+/, ""), type: "text", text: { body } }),
       signal: AbortSignal.timeout(10000),
     });
-    if (!res.ok) throw new Error(`WhatsApp Cloud API error ${res.status}`);
+    if (!res.ok) {
+      // Surface Meta's error (e.g. 131030 "recipient not in allowed list" on test numbers); never the token.
+      const err = (await res.json().catch(() => null)) as { error?: { code?: number; message?: string } } | null;
+      const detail = err?.error ? ` (${err.error.code ?? "?"}: ${String(err.error.message ?? "").slice(0, 160)})` : "";
+      throw new Error(`WhatsApp Cloud API error ${res.status}${detail}`);
+    }
     const j = (await res.json()) as { messages?: { id: string }[] };
     return { providerMessageId: j.messages?.[0]?.id ?? "unknown" };
   }

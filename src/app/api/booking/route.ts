@@ -22,7 +22,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
-  const rl = rateLimit(`booking:${clientIp(req.headers)}`, 10, 60_000);
+  const rl = await rateLimit(`booking:${clientIp(req.headers)}`, 10, 60_000);
   if (!rl.ok) return json({ error: "Troppe richieste" }, 429);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "Compila tutti i campi obbligatori e accetta l'informativa privacy." }, 400);

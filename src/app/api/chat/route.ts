@@ -13,7 +13,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
-  const rl = rateLimit(`chat:${clientIp(req.headers)}`, 30, 60_000);
+  const rl = await rateLimit(`chat:${clientIp(req.headers)}`, 30, 60_000);
   if (!rl.ok) return json({ error: "Troppe richieste, riprova tra poco." }, 429, { "retry-after": String(rl.retryAfter) });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "Richiesta non valida" }, 400);

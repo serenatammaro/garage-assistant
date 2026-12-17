@@ -93,6 +93,7 @@ async function seedMainTenant(tx: Queryable) {
       { q: "Fate preventivi?", a: "Il preventivo viene preparato dal titolare solo dopo aver visto il veicolo. Posso farla richiamare.", keywords: ["preventivo", "quanto costa", "prezzo", "costo", "costi", "prezzi"] },
       { q: "Avete l'auto sostitutiva?", a: "L'auto sostitutiva non è garantita: va concordata direttamente con il titolare.", keywords: ["sostitutiva", "cortesia"] },
     ],
+    assistant_name: "Cristina",
     demo: { fail_calendar: false, fail_whatsapp: false, fail_ai: false, fail_notifications: false },
   };
   const tid = await ins(

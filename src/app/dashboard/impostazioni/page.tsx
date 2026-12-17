@@ -47,6 +47,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <form action={saveSettings} className="grid gap-6">
         <Section title="Quando risponde l'assistente">
           <div className="card grid gap-2">
+            <div>
+              <label className="label" htmlFor="f-assistant_name">Nome dell&apos;assistente</label>
+              <input id="f-assistant_name" className="input" name="assistant_name" maxLength={30} placeholder="es. Cristina" defaultValue={tenant.settings.assistant_name} disabled={!canEdit} />
+              <p className="mt-1 text-xs text-slate-500">Si presenta così: “Sono Cristina, l&apos;assistente virtuale automatico dell&apos;officina”. Lascia vuoto per nessun nome.</p>
+            </div>
             {[
               ["unanswered", "Chiamate senza risposta", "Il telefono squilla normalmente; se nessuno risponde la chiamata passa all'assistente (richiede inoltro su mancata risposta dall'operatore)."],
               ["after_hours", "Fuori orario e pausa pranzo", "Risponde durante pause, sera, festivi e chiusure."],

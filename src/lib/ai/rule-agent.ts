@@ -54,7 +54,8 @@ export class RuleAgent implements Agent {
   name = "rules";
 
   async greeting(tenant: Tenant, channel: ToolContext["channel"]) {
-    return channel === "web" ? t.greetingWeb(tenant.name) : t.greeting(tenant.name);
+    const name = tenant.settings.assistant_name || undefined;
+    return channel === "web" ? t.greetingWeb(tenant.name, name) : t.greeting(tenant.name, name);
   }
 
   async turn(ctx: ToolContext, text: string): Promise<AgentReply> {

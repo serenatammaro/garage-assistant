@@ -30,6 +30,13 @@ export const TenantSettingsSchema = z.object({
       ai_requests_per_day: z.number().int().min(0).default(500),
     })
     .prefault({}),
+  /** Name the assistant introduces itself with (e.g. "Cristina"); empty = no name. */
+  assistant_name: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^[\p{L} '’-]*$/u)
+    .default(""),
   external_calendar_blocks: z.boolean().default(true),
   interrupted_call_callback: z.boolean().default(true),
   faq: z.array(z.object({ q: z.string(), a: z.string(), keywords: z.array(z.string()).default([]) })).default([]),

@@ -23,10 +23,10 @@ export const it = {
     source: { phone: "Telefono", whatsapp: "WhatsApp", web: "Sito", manual: "Manuale" },
   },
   agent: {
-    greeting: (biz: string) =>
-      `Buongiorno, ha contattato ${biz}. Sono l'assistente virtuale automatico dell'officina. Posso prenotare un appuntamento, dare informazioni o farla richiamare. Come posso aiutarla?`,
-    greetingWeb: (biz: string) =>
-      `Ciao! Sono l'assistente virtuale automatico di ${biz}. Posso prenotare un appuntamento, darti informazioni o farti richiamare.`,
+    greeting: (biz: string, name?: string) =>
+      `Buongiorno, ha contattato ${biz}. Sono ${name ? `${name}, l'assistente` : "l'assistente"} virtuale automatico dell'officina. Posso prenotare un appuntamento, dare informazioni o farla richiamare. Come posso aiutarla?`,
+    greetingWeb: (biz: string, name?: string) =>
+      `Ciao! Sono ${name ? `${name}, l'assistente` : "l'assistente"} virtuale automatico di ${biz}. Posso prenotare un appuntamento, darti informazioni o farti richiamare.`,
     paused: "Al momento l'assistente automatico non è attivo. La preghiamo di riprovare più tardi o di chiamare direttamente l'officina.",
     askService: (list: string) => `Per quale servizio? Ad esempio: ${list}.`,
     askName: "Mi può dire il suo nome e cognome?",

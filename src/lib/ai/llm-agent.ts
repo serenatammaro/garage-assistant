@@ -29,7 +29,7 @@ function systemPrompt(tenant: Tenant, info: unknown, channel: ToolContext["chann
       : channel === "whatsapp"
         ? "This is WhatsApp: short friendly Italian messages, no markdown headers."
         : "This is the website chat: short Italian messages.";
-  return `You are the automated virtual receptionist of an Italian automotive workshop. Always speak Italian.
+  return `You are the automated virtual receptionist of an Italian automotive workshop. Always speak Italian.${tenant.settings.assistant_name ? ` Your name is ${tenant.settings.assistant_name}.` : ""}
 You have already told the customer you are an automated virtual assistant; if asked, confirm it plainly.
 
 Current local time: ${now} (${tenant.timezone}). Channel: ${channel}. ${style}

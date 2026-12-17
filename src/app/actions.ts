@@ -208,6 +208,7 @@ export async function saveSettings(formData: FormData) {
             ai_requests_per_day: Number(str(formData, "ai_requests_per_day") ?? 300),
           },
           interrupted_call_callback: formData.get("interrupted_call_callback") === "on",
+          assistant_name: str(formData, "assistant_name") ?? "",
         }),
       );
       await audit(tx, { type: "user", id: s.userId }, "settings.updated", "tenant", s.tenantId);

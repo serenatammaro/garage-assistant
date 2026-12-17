@@ -8,7 +8,9 @@ export const norm = (s: string) =>
 const has = (t: string, words: string[]) => words.some((w) => new RegExp(`(^|[^a-z])${w}`, "i").test(t));
 
 export const DANGER_WORDS = ["fumo", "fiamm", "incendi", "ferit", "incidente", "sangue", "svenut", "odore di benzina", "perdita di benzina", "freni non", "non frena", "in mezzo alla strada", "autostrada"];
-export const URGENT_WORDS = ["carro attrezzi", "soccorso stradale", "carroattrezzi", "in panne", "fermo per strada", "sono fermo", "sono ferma", "bloccat", "non parte", "si e fermat", "si e spent", "in avaria", "urgente", "urgenza", "emergenza", "guasto in strada", "rimast"].concat(DANGER_WORDS);
+export const URGENT_WORDS = ["carro attrezzi", "soccorso stradale", "carroattrezzi", "in panne", "fermo per strada", "sono fermo", "sono ferma", "bloccat", "non parte", "si e fermat", "si e spent", "in avaria", "urgente", "urgenza", "emergenza", "guasto in strada", "rimast",
+  // The car will not start: the customer is stuck wherever the car is.
+  "non si accende", "non si avvia", "non va in moto", "non si mette in moto", "non riesco (a|ad) (accender|avviar|mettere in moto|metterla in moto|partire)", "non da segni di vita", "batteria (scarica|a terra|morta)", "auto morta", "macchina morta"].concat(DANGER_WORDS);
 const TECH_WORDS = ["rumore", "strano", "spia", "vibra", "perde", "cigol", "batte", "fischi", "puzza", "odore", "tira da", "sterzo", "fumo bianco", "consuma", "scald"];
 const PRICE_WORDS = ["quanto costa", "prezzo", "prezzi", "costo", "costi", "preventivo", "quanto viene", "quanto spendo", "tariff"];
 const CANCEL_WORDS = ["disdire", "disdetta", "annullare", "annulla", "cancellare", "cancella", "non posso venire"];

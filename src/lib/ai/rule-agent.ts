@@ -142,7 +142,11 @@ export class RuleAgent implements Agent {
       case "greeting":
         return { text: "Buongiorno! Come posso aiutarla?" };
       default:
-        return { text: t.didntUnderstand };
+        // Not understood: never leave the customer stuck. Hand over to the owner with a callback,
+        // keeping what was said so the owner calls back already informed.
+        Object.assign(rb, { flow: "callback", reason: undefined, description: text.slice(0, 500), awaiting: "reason" });
+        await withTenant(ctx.tenantId, (tx) => addEvent(tx, ctx.interactionId, "intent.detected", { intent: "unknown_to_callback" }));
+        return { text: t.handOver };
     }
   }
 
@@ -421,7 +425,8 @@ export class RuleAgent implements Agent {
       }
       case "reason": {
         rb.reason = text.slice(0, 300);
-        rb.description = text.slice(0, 500);
+        // Keep the first sentence too when the callback started from a request that was not understood.
+        rb.description = (rb.description && rb.description !== text ? `${rb.description} — ${text}` : text).slice(0, 500);
         await this.summary(ctx, `Richiesta di richiamata: ${text.slice(0, 200)}`, "callback");
         return this.finish(ctx, rb, "");
       }

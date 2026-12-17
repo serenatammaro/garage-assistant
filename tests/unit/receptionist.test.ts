@@ -47,6 +47,26 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
     expect(await events(interactionId)).toEqual(expect.arrayContaining(["availability.checked", "appointment.confirmed", "tool.book_appointment"]));
   });
 
+  it("Not understood → hands over to the owner and creates a callback with the details", async () => {
+    const { interactionId, replies } = await convo(
+      "phone",
+      ["Volevo sapere della pratica con l'assicurazione", "È per il sinistro di martedì, serve la vostra perizia", "Anna Galli", "sì"],
+      "+393471112233",
+    );
+    expect(replies[1]).toMatch(/parli direttamente con il titolare/);
+    expect(replies[1]).not.toMatch(/non ho capito/i);
+    expect(replies[4]).toMatch(/richiam/i);
+    const cb = await withTenant(tenantId, async (tx) =>
+      (await tx.query<Record<string, any>>("select * from callbacks where interaction_id = $1", [interactionId]))[0]);
+    expect(cb.name).toBe("Anna Galli");
+    expect(cb.summary).toMatch(/assicurazione.*perizia/s);
+  });
+
+  it("A car that will not start is handled as urgent, not as not-understood", async () => {
+    const { replies } = await convo("phone", ["Non si accende la macchina"], "+393471112244");
+    expect(replies[1]).toMatch(/urgente/);
+  });
+
   it("Scenario 2: revisione via WhatsApp requires the plate", async () => {
     const { interactionId, replies } = await convo(
       "whatsapp",

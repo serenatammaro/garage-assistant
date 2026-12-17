@@ -58,7 +58,7 @@ export const it = {
     urgentDone: (notified: boolean) =>
       notified
         ? "Ho avvisato subito il titolare. Non posso confermarle io che il veicolo possa essere portato in officina: sarà il titolare a decidere e a ricontattarla al più presto."
-        : "Ho registrato la richiesta urgente, ma non sono riuscito a inviare la notifica immediata: la richiesta resta in evidenza per il titolare. Non posso confermarle l'accettazione del veicolo.",
+        : "Ho registrato la richiesta urgente, ma la notifica immediata non è partita: la richiesta resta in evidenza per il titolare. Non posso confermarle l'accettazione del veicolo.",
     askVerifyPhone: "Per motivi di sicurezza, mi conferma il numero di telefono usato per la prenotazione?",
     askVerifyPlate: "E la targa del veicolo?",
     notVerified: "Non trovo appuntamenti futuri con questi dati. Per sicurezza non posso fornire altre informazioni. Vuole essere richiamato dall'officina?",
@@ -69,6 +69,7 @@ export const it = {
     modified: (when: string) => `L'appuntamento è stato spostato a ${when}. Posso aiutarla in altro?`,
     nothingElse: "Grazie per averci contattato. Buona giornata!",
     anythingElse: "Posso aiutarla in altro?",
+    handOver: "Per questa richiesta è meglio che parli direttamente con il titolare. Mi descrive in breve di cosa ha bisogno? Lascio i dettagli al titolare, che la richiamerà al più presto.",
     didntUnderstand: "Mi scusi, non ho capito. Posso prenotare un appuntamento (tagliando, revisione, gomme...), dare informazioni sugli orari o farla richiamare dal titolare.",
     injection: "Posso aiutarla solo con appuntamenti, informazioni sull'officina o richieste di richiamata.",
     techFailure: "Mi scusi, ho un problema tecnico. Se mi lascia nome e numero, la faccio richiamare dall'officina.",

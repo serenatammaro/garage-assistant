@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { forSpeech } from "@/lib/speech";
 
 type Line = { who: "assistant" | "customer" | "system"; text: string };
 type SR = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: (e: { results: { 0: { transcript: string; confidence: number } }[] }) => void; onerror: (e: { error: string }) => void; onend: () => void };
@@ -29,7 +30,7 @@ export function PhoneSim({ slug }: { slug: string }) {
   function speak(t: string) {
     if (!voice || typeof window === "undefined" || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t);
+    const u = new SpeechSynthesisUtterance(forSpeech(t));
     u.lang = "it-IT";
     const it = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith("it"));
     if (it) u.voice = it;

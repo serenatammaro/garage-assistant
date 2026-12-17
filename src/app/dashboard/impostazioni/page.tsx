@@ -66,6 +66,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </div>
         </Section>
 
+        <Section title="Dati dell'officina">
+          <div className="card grid gap-3">
+            <div><label className="label" htmlFor="f-address">Indirizzo</label><input id="f-address" className="input" name="address" maxLength={120} placeholder="es. Viale Cadorna 14" defaultValue={tenant.address ?? ""} disabled={!canEdit} /></div>
+            <div><label className="label" htmlFor="f-city">Città</label><input id="f-city" className="input" name="city" maxLength={80} placeholder="es. Treviso (TV)" defaultValue={tenant.city ?? ""} disabled={!canEdit} /></div>
+            <p className="text-xs text-slate-500">Compare sul sito (con il link a Google Maps) e l&apos;assistente lo comunica a chi lo chiede.</p>
+          </div>
+        </Section>
+
         <Section title="Agenda">
           <div className="card grid gap-3">
             <p className="text-sm">Orari: {data.hours} <Badge tone="purple">valori demo</Badge></p>

@@ -101,7 +101,7 @@ async function seedMainTenant(tx: Queryable) {
     `insert into tenants (slug, name, business_type, phone, whatsapp, email, address, city, is_demo, brand_color, tagline, description,
         privacy_notice, receptionist_mode, max_appointments_per_day, min_lead_minutes, booking_horizon_days, settings)
      values ($1, 'Officina Rossi & Figli (DEMO)', 'officina', '+390510000000', '+393330000000', 'info@officina-demo.local',
-       'Via dell''Artigianato 12', 'Castelverde (BO)', true, '#1d4ed8', 'Voi lavorate. Noi rispondiamo.',
+       'Viale Cadorna 14', 'Treviso (TV)', true, '#1d4ed8', 'Voi lavorate. Noi rispondiamo.',
        'Officina meccanica indipendente: tagliandi, revisioni, gomme e diagnosi. Attività FITTIZIA a scopo dimostrativo.',
        'Informativa privacy di esempio (segnaposto): i dati raccolti dall''assistente virtuale sono usati solo per gestire la richiesta. Testo legale da definire prima della produzione.',
        'after_hours', 8, 120, 21, $2)

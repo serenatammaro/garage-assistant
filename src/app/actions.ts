@@ -182,9 +182,11 @@ export async function saveSettings(formData: FormData) {
   const mode = z.enum(["unanswered", "after_hours", "full"]).parse(str(formData, "receptionist_mode"));
   const maxDay = z.coerce.number().int().min(0).max(200).parse(str(formData, "max_appointments_per_day"));
   const lead = z.coerce.number().int().min(0).max(10080).parse(str(formData, "min_lead_minutes"));
+  const address = z.string().trim().max(120).parse(str(formData, "address") ?? "") || null;
+  const city = z.string().trim().max(80).parse(str(formData, "city") ?? "") || null;
   try {
     await withTenant(s.tenantId, async (tx) => {
-      await tx.query("update tenants set receptionist_mode = $1, max_appointments_per_day = $2, min_lead_minutes = $3 where id = app_current_tenant()", [mode, maxDay, lead]);
+      await tx.query("update tenants set receptionist_mode = $1, max_appointments_per_day = $2, min_lead_minutes = $3, address = $4, city = $5 where id = app_current_tenant()", [mode, maxDay, lead, address, city]);
       await updateTenantSettings(tx, (cur) =>
         TenantSettingsSchema.parse({
           ...cur,

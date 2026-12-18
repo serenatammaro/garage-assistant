@@ -37,6 +37,13 @@ export const TenantSettingsSchema = z.object({
     .max(30)
     .regex(/^[\p{L} '’-]*$/u)
     .default(""),
+  /** Owner's name the assistant uses instead of "il titolare" (e.g. "Marco"); empty = "il titolare". */
+  owner_name: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^[\p{L} '’.-]*$/u)
+    .default(""),
   external_calendar_blocks: z.boolean().default(true),
   interrupted_call_callback: z.boolean().default(true),
   faq: z.array(z.object({ q: z.string(), a: z.string(), keywords: z.array(z.string()).default([]) })).default([]),

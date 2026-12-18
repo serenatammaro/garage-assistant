@@ -53,7 +53,7 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
       ["Volevo sapere della pratica con l'assicurazione", "È per il sinistro di martedì, serve la vostra perizia", "Anna", "Galli", "sì", "Una Fiat Punto"],
       "+393471112233",
     );
-    expect(replies[1]).toMatch(/parli direttamente con il titolare/);
+    expect(replies[1]).toMatch(/parli direttamente con Marco/);
     expect(replies[1]).not.toMatch(/non ho capito/i);
     expect(replies[6]).toMatch(/richiam/i);
     const cb = await withTenant(tenantId, async (tx) =>
@@ -107,9 +107,10 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
       ["Sono fermo con la macchina, il carro attrezzi aspetta, posso portarla da voi?", "sì", "Strada provinciale 12 vicino al distributore", "Paolo", "Verdi", "Ford Fiesta", "Si è accesa la spia della batteria e poi si è spenta"],
       "+393401112233",
     );
-    expect(replies.join(" ")).not.toMatch(/può portarla|la accettiamo|venga pure/i);
-    expect(replies[7]).toMatch(/avvisato subito il titolare/);
-    expect(replies[7]).toMatch(/Non posso confermarle/);
+    expect(replies.join(" ")).not.toMatch(/può portarla|la accettiamo|venga pure|portato in officina/i);
+    expect(replies[7]).toMatch(/avvisato subito Marco/);
+    expect(replies[7]).toMatch(/prossimi passi/);
+    expect(replies[7]).toMatch(/non posso prendere impegni/);
     const it = await interaction(interactionId);
     expect(it.outcome).toBe("urgent");
     expect(it.escalated).toBe(true);

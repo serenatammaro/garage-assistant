@@ -1,3 +1,4 @@
+import { withOwnerName } from "./owner-name";
 import { one, withTenant } from "@/lib/db";
 import { getDict } from "@/i18n";
 import { createCallback } from "@/lib/callbacks";
@@ -101,6 +102,7 @@ export async function handleCustomerMessage(input: { tenantId: string; interacti
     reply = await rules.startCallbackAfterFailure(ctx, text);
   }
   await withTenant(input.tenantId, async (tx) => {
+    reply = { ...reply, text: withOwnerName(reply.text, (await currentTenant(tx)).settings.owner_name) };
     await addMessage(tx, input.interactionId, "assistant", reply.text);
     const it = await getInteraction(tx, input.interactionId);
     if (!it?.agent) await updateInteraction(tx, input.interactionId, { agent: agent.name });

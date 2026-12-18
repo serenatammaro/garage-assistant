@@ -68,6 +68,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
         <Section title="Dati dell'officina">
           <div className="card grid gap-3">
+            <div>
+              <label className="label" htmlFor="f-owner_name">Nome del titolare</label>
+              <input id="f-owner_name" className="input" name="owner_name" maxLength={40} placeholder="es. Marco" defaultValue={tenant.settings.owner_name} disabled={!canEdit} />
+              <p className="mt-1 text-xs text-slate-500">L&apos;assistente lo usa al posto di “il titolare”, per esempio “Ho avvisato subito Marco”. Lascia vuoto per dire “il titolare”.</p>
+            </div>
             <div><label className="label" htmlFor="f-address">Indirizzo</label><input id="f-address" className="input" name="address" maxLength={120} placeholder="es. Viale Cadorna 14" defaultValue={tenant.address ?? ""} disabled={!canEdit} /></div>
             <div><label className="label" htmlFor="f-city">Città</label><input id="f-city" className="input" name="city" maxLength={80} placeholder="es. Treviso (TV)" defaultValue={tenant.city ?? ""} disabled={!canEdit} /></div>
             <p className="text-xs text-slate-500">Compare sul sito (con il link a Google Maps) e l&apos;assistente lo comunica a chi lo chiede.</p>

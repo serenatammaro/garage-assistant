@@ -212,6 +212,7 @@ export async function saveSettings(formData: FormData) {
           },
           interrupted_call_callback: formData.get("interrupted_call_callback") === "on",
           assistant_name: str(formData, "assistant_name") ?? "",
+          owner_name: str(formData, "owner_name") ?? "",
         }),
       );
       await audit(tx, { type: "user", id: s.userId }, "settings.updated", "tenant", s.tenantId);

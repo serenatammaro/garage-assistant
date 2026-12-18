@@ -1,3 +1,4 @@
+import { SURNAME_ORDER } from "@/lib/customers-order";
 import Link from "next/link";
 import { Empty, PageTitle } from "@/components/ui";
 import { dash } from "@/lib/dash";
@@ -11,7 +12,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
        from customers c
        where $1::text is null or lower(coalesce(c.name,'') || ' ' || coalesce(c.phone,'')) like '%' || lower($1) || '%'
          or exists (select 1 from vehicles v where v.customer_id = c.id and lower(coalesce(v.plate,'') || coalesce(v.make,'') || coalesce(v.model,'')) like '%' || lower($1) || '%')
-       order by c.name nulls last limit 200`,
+       order by ${SURNAME_ORDER} limit 200`,
       [q || null],
     ),
   );

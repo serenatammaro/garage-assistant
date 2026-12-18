@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { joinName, splitFullName } from "@/lib/names";
 import { DateTime } from "luxon";
 import { one, withTenant, type Queryable } from "@/lib/db";
 import { addEvent, audit, type Actor } from "@/lib/history";
@@ -19,11 +20,16 @@ export const PlateSchema = z
   .transform((s) => s.toUpperCase().replace(/[\s-]/g, ""))
   .refine((s) => /^[A-Z0-9]{5,10}$/.test(s), "Targa non valida");
 
-export const CustomerInput = z.object({
-  name: z.string().trim().min(2).max(120),
-  phone: PhoneSchema,
-  email: z.string().trim().email().max(200).optional().nullable(),
-});
+export const CustomerInput = z
+  .object({
+    /** Full name in one go (assistant); split into first name and surname when those are not given. */
+    name: z.string().trim().min(2).max(120).optional(),
+    firstName: z.string().trim().min(1).max(60).optional(),
+    lastName: z.string().trim().min(1).max(60).optional(),
+    phone: PhoneSchema,
+    email: z.string().trim().email().max(200).optional().nullable(),
+  })
+  .refine((c) => !!c.name || !!c.lastName, { message: "Nome mancante" });
 
 export const VehicleInput = z
   .object({
@@ -74,22 +80,25 @@ export class BookingError extends Error {
 
 export async function upsertCustomer(
   tx: Queryable,
-  c: { name?: string | null; phone: string; email?: string | null },
+  c: { name?: string | null; firstName?: string | null; lastName?: string | null; phone: string; email?: string | null },
 ): Promise<string> {
+  const split = c.lastName ? { firstName: c.firstName ?? null, lastName: c.lastName } : c.name ? splitFullName(c.name) : { firstName: null, lastName: null };
+  const full = joinName(split.firstName, split.lastName);
   const existing = await one<{ id: string; name: string | null }>(
     tx,
     "select id, name from customers where phone = $1 order by created_at limit 1",
     [c.phone],
   );
   if (existing) {
-    if (c.name && !existing.name) await tx.query("update customers set name = $2 where id = $1", [existing.id, c.name]);
+    if (full && !existing.name)
+      await tx.query("update customers set name = $2, first_name = $3, last_name = $4 where id = $1", [existing.id, full, split.firstName, split.lastName]);
     if (c.email) await tx.query("update customers set email = coalesce(email, $2) where id = $1", [existing.id, c.email]);
     return existing.id;
   }
   const row = await one<{ id: string }>(
     tx,
-    "insert into customers (tenant_id, name, phone, email) values (app_current_tenant(), $1, $2, $3) returning id",
-    [c.name ?? null, c.phone, c.email ?? null],
+    "insert into customers (tenant_id, name, first_name, last_name, phone, email) values (app_current_tenant(), $1, $2, $3, $4, $5) returning id",
+    [full, split.firstName, split.lastName, c.phone, c.email ?? null],
   );
   return row!.id;
 }

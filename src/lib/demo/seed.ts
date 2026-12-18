@@ -1,3 +1,4 @@
+import { splitFullName } from "@/lib/names";
 import { DateTime } from "luxon";
 import { one, withSystem, type Queryable } from "@/lib/db";
 import { nowUtc } from "@/lib/time";
@@ -170,7 +171,8 @@ async function seedMainTenant(tx: Queryable) {
     ["Chiara Greco", "+393331110008", "Dacia", "Sandero", "BC234DE", 2022, 15000],
   ] as const;
   for (const [name, phone, make, model, plate, y, km] of people) {
-    const id = await ins(tx, "insert into customers (tenant_id, name, phone, notes) values (app_current_tenant(), $1, $2, 'Cliente fittizio (demo)')", [name, phone]);
+    const { firstName, lastName } = splitFullName(name);
+    const id = await ins(tx, "insert into customers (tenant_id, name, first_name, last_name, phone, notes) values (app_current_tenant(), $1, $2, $3, $4, 'Cliente fittizio (demo)')", [name, firstName, lastName, phone]);
     const veh = await ins(
       tx,
       "insert into vehicles (tenant_id, customer_id, make, model, plate, year, mileage) values (app_current_tenant(), $1, $2, $3, $4, $5, $6)",

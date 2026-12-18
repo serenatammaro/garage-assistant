@@ -25,7 +25,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
         <ul className="grid gap-2">
           {rows.map((c) => (
             <li key={c.id}><Link href={`/dashboard/clienti/${c.id}`} className="card block">
-              <p className="font-semibold">{c.name ?? "Senza nome"} <span className="font-normal text-slate-600">{c.phone}</span></p>
+              <p className="font-semibold">{c.last_name ? <>{c.last_name} <span className="font-normal">{c.first_name}</span></> : (c.name ?? "Senza nome")} <span className="font-normal text-slate-600">{c.phone}</span></p>
               <p className="text-sm text-slate-600">{c.vehicles?.trim() || "Nessun veicolo"} · {c.n_appts} appuntamenti</p>
             </Link></li>
           ))}

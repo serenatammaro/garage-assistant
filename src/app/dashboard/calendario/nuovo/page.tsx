@@ -60,7 +60,10 @@ export default async function NewAppointment({ searchParams }: { searchParams: P
               <p className="mt-1 text-xs text-slate-500">Se indichi un orario qui, ha la precedenza su quello selezionato sopra. Deve comunque essere nell&apos;orario di apertura.</p>
             </details>
           </fieldset>
-          <div><label className="label" htmlFor="f-name">Nome cliente *</label><input id="f-name" className="input" name="name" required minLength={2} /></div>
+          <div className="grid grid-cols-2 gap-2">
+            <div><label className="label" htmlFor="f-first">Nome</label><input id="f-first" className="input" name="first_name" /></div>
+            <div><label className="label" htmlFor="f-last">Cognome *</label><input id="f-last" className="input" name="last_name" required /></div>
+          </div>
           <div><label className="label" htmlFor="f-phone">Telefono *</label><input id="f-phone" className="input" name="phone" type="tel" required inputMode="tel" /></div>
           <div className="grid grid-cols-2 gap-2">
             <div><label className="label" htmlFor="f-make">Marca</label><input id="f-make" className="input" name="make" /></div>

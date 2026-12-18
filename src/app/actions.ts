@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { joinName } from "@/lib/names";
 import { clearSession, demoLoginEnabled, requireSession, setSessionCookie } from "@/lib/auth";
 import { one, withSystem, withTenant } from "@/lib/db";
 import { BookingError, bookAppointment, rescheduleAppointment, setAppointmentStatus, syncAppointmentToCalendar } from "@/lib/booking/appointments";
@@ -58,7 +59,7 @@ export async function createManualAppointment(formData: FormData) {
         {
           serviceId: str(formData, "serviceId")!,
           start: start!,
-          customer: { name: str(formData, "name")!, phone: str(formData, "phone")!, email: str(formData, "email") },
+          customer: { firstName: str(formData, "first_name") ?? undefined, lastName: str(formData, "last_name")!, phone: str(formData, "phone")!, email: str(formData, "email") },
           vehicle: { make: str(formData, "make"), model: str(formData, "model"), plate: str(formData, "plate") },
           source: "manual",
           idempotencyKey: str(formData, "idem")!,
@@ -333,6 +334,23 @@ export async function scheduleChange(formData: FormData) {
   }
   revalidatePath("/dashboard", "layout");
   redirect(err ? `/dashboard/orari?errore=${encodeURIComponent(err)}` : "/dashboard/orari?ok=1");
+}
+
+// ------------------------------------------------------------- Customer name (first name / surname)
+export async function updateCustomerName(formData: FormData) {
+  const s = await requireSession(["owner", "admin", "staff"]);
+  const id = z.uuid().parse(str(formData, "id"));
+  const parsed = z
+    .object({ first: z.string().trim().max(60), last: z.string().trim().min(1).max(60) })
+    .safeParse({ first: str(formData, "first_name") ?? "", last: str(formData, "last_name") ?? "" });
+  if (!parsed.success) redirect(`/dashboard/clienti/${id}?errore=${encodeURIComponent("Il cognome è obbligatorio")}`);
+  const first = parsed.data.first || null;
+  await withTenant(s.tenantId, async (tx) => {
+    await tx.query("update customers set first_name = $2, last_name = $3, name = $4 where id = $1", [id, first, parsed.data.last, joinName(first, parsed.data.last)]);
+    await audit(tx, { type: "user", id: s.userId }, "customer.name_updated", "customer", id);
+  });
+  revalidatePath("/dashboard/clienti");
+  redirect(`/dashboard/clienti/${id}?ok=1`);
 }
 
 // ------------------------------------------------------------- GDPR: customer erasure (owner/admin)

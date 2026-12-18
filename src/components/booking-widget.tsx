@@ -33,7 +33,7 @@ export function BookingWidget({ slug, services }: { slug: string; services: { co
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         slug, service, start, idempotencyKey: idem, privacy: f.get("privacy") === "on",
-        name: f.get("name"), phone: f.get("phone"), make: f.get("make"), model: f.get("model"), plate: f.get("plate") || undefined,
+        firstName: f.get("first_name"), lastName: f.get("last_name"), phone: f.get("phone"), make: f.get("make"), model: f.get("model"), plate: f.get("plate") || undefined,
       }),
     }).then((r) => r.json());
     setBusy(false);
@@ -76,7 +76,10 @@ export function BookingWidget({ slug, services }: { slug: string; services: { co
       )}
       {start && (
         <form onSubmit={submit} className="card grid gap-3">
-          <div><label className="label" htmlFor="f-name">Nome e cognome *</label><input id="f-name" className="input" name="name" required minLength={2} /></div>
+          <div className="grid grid-cols-2 gap-2">
+            <div><label className="label" htmlFor="f-first">Nome *</label><input id="f-first" className="input" name="first_name" autoComplete="given-name" required /></div>
+            <div><label className="label" htmlFor="f-last">Cognome *</label><input id="f-last" className="input" name="last_name" autoComplete="family-name" required /></div>
+          </div>
           <div><label className="label" htmlFor="f-phone">Telefono *</label><input id="f-phone" className="input" name="phone" type="tel" required /></div>
           <div className="grid grid-cols-2 gap-2">
             <div><label className="label" htmlFor="f-make">Marca</label><input id="f-make" className="input" name="make" /></div>

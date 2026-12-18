@@ -37,7 +37,8 @@ test("public site: online booking of a cambio olio", async ({ page }) => {
   await noHorizontalOverflow(page);
   await page.getByRole("button", { name: "Cambio olio" }).first().click();
   await page.locator("#prenota button.rounded-lg").first().click();
-  await page.getByLabel("Nome e cognome *").fill("Test Ewan");
+  await page.getByLabel("Nome *", { exact: true }).fill("Test");
+  await page.getByLabel("Cognome *").fill("Ewan");
   await page.getByLabel("Telefono *").fill("3339998877");
   await page.getByLabel("Marca").fill("Fiat");
   await page.getByRole("checkbox").check();
@@ -66,7 +67,8 @@ test("manual appointment removes the slot from public availability", async ({ pa
   await page.locator("input[name=date]").fill(date);
   await page.getByRole("button", { name: "Mostra orari liberi" }).click();
   await page.locator(`input[name=slot][value="${first}"]`).check({ force: true });
-  await page.getByLabel("Nome cliente *").fill("Cliente Manuale");
+  await page.getByLabel("Nome", { exact: true }).fill("Cliente");
+  await page.getByLabel("Cognome *").fill("Manuale");
   await page.getByLabel("Telefono *").fill("3331112233");
   await page.getByLabel(/Targa/).fill("AA111AA");
   await page.getByRole("button", { name: "Salva appuntamento" }).click();

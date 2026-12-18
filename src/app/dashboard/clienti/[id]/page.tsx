@@ -5,11 +5,11 @@ import { Badge, channelIcon, PageTitle, Section, SimTag, statusTone } from "@/co
 import { getDict } from "@/i18n";
 import { dash } from "@/lib/dash";
 import { MockWmsProvider } from "@/lib/integrations/wms";
-import { eraseCustomerAction } from "../../../actions";
+import { eraseCustomerAction, updateCustomerName } from "../../../actions";
 
 const d = getDict("it");
 
-export default async function Customer({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ errore?: string }> }) {
+export default async function Customer({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ errore?: string; ok?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -32,7 +32,20 @@ export default async function Customer({ params, searchParams }: { params: Promi
       <Link href="/dashboard/clienti" className="text-sm text-blue-700 underline">‹ Clienti</Link>
       <PageTitle title={data.c.name ?? "Cliente"} subtitle={data.c.phone} action={<a href={`tel:${data.c.phone}`} className="btn-primary btn-sm">📞 Chiama</a>} />
       {sp.errore && <p className="mb-3 rounded-xl bg-red-50 p-3 text-red-800">{sp.errore}</p>}
+      {sp.ok && <p className="mb-3 rounded-xl bg-green-50 p-3 text-green-800">Nome salvato.</p>}
       {data.c.notes && <p className="card mb-4 text-sm">{data.c.notes}</p>}
+      <details className="card mb-4">
+        <summary className="cursor-pointer text-sm font-semibold">Modifica nome e cognome</summary>
+        <form action={updateCustomerName} className="mt-3 grid gap-2">
+          <input type="hidden" name="id" value={data.c.id} />
+          <div className="grid grid-cols-2 gap-2">
+            <div><label className="label" htmlFor="c-first">Nome</label><input id="c-first" className="input" name="first_name" maxLength={60} defaultValue={data.c.first_name ?? ""} /></div>
+            <div><label className="label" htmlFor="c-last">Cognome *</label><input id="c-last" className="input" name="last_name" maxLength={60} required defaultValue={data.c.last_name ?? ""} /></div>
+          </div>
+          <p className="text-xs text-slate-500">Vanno bene cognomi di più parole e con accenti o apostrofi (es. De Luca, D&apos;Amico, Nicolò).</p>
+          <button className="btn-secondary btn-sm justify-self-start">Salva</button>
+        </form>
+      </details>
       <Section title="Veicoli">
         <ul className="grid gap-2">{data.vehicles.map((v) => (
           <li key={v.id} className="card text-sm"><b>{v.make} {v.model}</b> {v.plate && `· ${v.plate}`} {v.year && `· ${v.year}`} {v.mileage && `· ${v.mileage.toLocaleString("it")} km`}</li>

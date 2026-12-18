@@ -12,7 +12,8 @@ const Body = z.object({
   slug: z.string(),
   service: z.string(),
   start: z.string(),
-  name: z.string(),
+  firstName: z.string().trim().min(1).max(60),
+  lastName: z.string().trim().min(1).max(60),
   phone: z.string(),
   make: z.string().optional(),
   model: z.string().optional(),
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
         tx,
         {
           serviceId: svc.id, start: b.start, source: "web", idempotencyKey: `web:${b.idempotencyKey}`, interactionId: it.id,
-          customer: { name: b.name, phone: b.phone },
+          customer: { firstName: b.firstName, lastName: b.lastName, phone: b.phone },
           vehicle: { make: b.make || null, model: b.model || null, plate: b.plate || null },
         },
         { type: "customer" },

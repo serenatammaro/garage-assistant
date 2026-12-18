@@ -81,3 +81,11 @@ Next.js 16 (App Router, server actions) · TypeScript · Tailwind 4 · Postgres 
 - Demo data is entirely fictional (`.local` e-mail domains, `+3933300000xx` numbers, `is_demo` flags).
 - No API key is ever sent to the browser; all integrations run server-side.
 - Call recording is off by default (`privacy.record_audio = false`).
+
+## Area superadmin (`/piattaforma`)
+
+Per chi gestisce GarageAssistant, non per le officine. Elenca le richieste che l'assistente non ha capito,
+da tutte le officine, per migliorarlo. Il testo è ripulito da numeri, targhe, email e dal nome dopo
+"mi chiamo / sono", non è collegato alla conversazione né al cliente e si cancella dopo 180 giorni.
+Si attiva impostando `GA_PLATFORM_PASSWORD` (vuota = disattivata). L'officina vede le stesse richieste,
+complete, tra le Richiamate con l'etichetta "Non capita dall'assistente".

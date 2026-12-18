@@ -1,3 +1,4 @@
+import { purgeOldUnrecognized } from "@/lib/unrecognized";
 import { DateTime } from "luxon";
 import { withSystem, withTenant, type Queryable } from "./db";
 import { reconcileCalendar } from "./booking/appointments";
@@ -99,6 +100,7 @@ export async function runAllJobs(now = nowUtc()) {
   const report: Record<string, unknown> = {};
   for (const { id } of tenants) report[id] = await runTenantJobs(id, now);
   await withSystem((tx) => tx.query("delete from rate_limits where window_start < now() - interval '1 day'"));
+  await purgeOldUnrecognized();
   return { ranAt: now.toISO(), tenants: report };
 }
 

@@ -1,3 +1,4 @@
+import { logUnrecognized } from "@/lib/unrecognized";
 import { DateTime } from "luxon";
 import { withTenant } from "@/lib/db";
 import { getDict } from "@/i18n";
@@ -35,6 +36,8 @@ interface RB {
   name?: string;
   firstName?: string;
   lastName?: string;
+  /** The request was not understood: the owner sees it labelled as such. */
+  unrecognized?: boolean;
   /** Car described in free text when it could not be parsed as make/model. */
   vehicleText?: string;
   vehicleAsked?: boolean;
@@ -154,8 +157,9 @@ export class RuleAgent implements Agent {
       default:
         // Not understood: never leave the customer stuck. Hand over to the owner with a callback,
         // keeping what was said so the owner calls back already informed.
-        Object.assign(rb, { flow: "callback", reason: undefined, description: text.slice(0, 500), awaiting: "reason" });
+        Object.assign(rb, { flow: "callback", reason: undefined, description: text.slice(0, 500), awaiting: "reason", unrecognized: true });
         await withTenant(ctx.tenantId, (tx) => addEvent(tx, ctx.interactionId, "intent.detected", { intent: "unknown_to_callback" }));
+        await logUnrecognized(ctx.tenantId, ctx.channel, text);
         return { text: t.handOver };
     }
   }
@@ -307,7 +311,8 @@ export class RuleAgent implements Agent {
     const q = this.next(ctx, rb);
     if (q === "__CREATE_CALLBACK__") {
       const r = await executeTool(ctx, "create_callback", {
-        name: rb.name, phone: rb.phone, reason: rb.reason ?? "Richiesta di richiamata",
+        name: rb.name, phone: rb.phone,
+        reason: `${rb.unrecognized ? "Non capita dall'assistente: " : ""}${rb.reason ?? "Richiesta di richiamata"}`.slice(0, 300),
         summary: rb.description ?? rb.reason, vehicle: [rb.make, rb.model].filter(Boolean).join(" ") || rb.vehicleText || undefined,
         priority: rb.reason?.toLowerCase().includes("tecnic") ? "high" : "normal",
       });

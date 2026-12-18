@@ -76,7 +76,7 @@ export const it = {
     anythingElse: "Posso aiutarla in altro?",
     handOver: "Per questa richiesta è meglio che parli direttamente con il titolare. Mi descrive in breve di cosa ha bisogno? Lascio i dettagli al titolare, che la richiamerà al più presto.",
     didntUnderstand: "Mi scusi, non ho capito. Posso prenotare un appuntamento (tagliando, revisione, gomme...), dare informazioni sugli orari o farla richiamare dal titolare.",
-    injection: "Posso aiutarla solo con appuntamenti, informazioni sull'officina o richieste di richiamata.",
+    injection: "Sono qui per aiutarla con appuntamenti, informazioni sull'officina e richieste di richiamata. Di cosa ha bisogno?",
     techFailure: "Mi scusi, ho un problema tecnico. Se mi lascia nome e numero, la faccio richiamare dall'officina.",
     interruptedCallback: "Chiamata interrotta prima del completamento: ricontattare il cliente.",
     whatsappWindow: "Messaggio automatico",

@@ -6,7 +6,7 @@ import { addEvent } from "@/lib/history";
 import { currentTenant, type Tenant } from "@/lib/tenants";
 import { nowUtc } from "@/lib/time";
 import {
-  detectIntent, isDanger, isInjection, matchService, norm, parseChoice, parseDatePref, parseName, parsePartOfDay,
+  detectIntent, isDanger, isInjection, matchService, norm, parseChoice, parseDatePref, parseName, parseSurname, parsePartOfDay,
   parsePhone, parsePlate, parseVehicle, parseYesNo, URGENT_WORDS,
 } from "./nlu";
 import { executeTool, hoursText, loadState, patchState, type ToolContext } from "./tools";
@@ -18,7 +18,7 @@ import type { Agent, AgentReply } from "./types";
  */
 
 type Awaiting =
-  | "service" | "slot" | "name" | "phone_confirm" | "phone" | "vehicle" | "plate" | "confirm"
+  | "service" | "slot" | "name" | "first_name" | "last_name" | "phone_confirm" | "phone" | "vehicle" | "plate" | "confirm"
   | "reason" | "location" | "verify_phone_confirm" | "verify_phone" | "verify_plate" | "cancel_confirm" | "resched_slot"
   | "price_callback" | "anything_else" | "human_callback";
 
@@ -33,6 +33,10 @@ interface RB {
   slotId?: string;
   slotLabel?: string;
   name?: string;
+  firstName?: string;
+  lastName?: string;
+  /** What the caller said when asked for the first name (may contain the surname too). */
+  firstNameRaw?: string;
   phone?: string;
   make?: string | null;
   model?: string | null;
@@ -227,24 +231,24 @@ export class RuleAgent implements Agent {
   /** Determine the next missing piece of information for the current flow and ask for it. */
   private next(ctx: ToolContext, rb: RB): string {
     if (rb.flow === "booking") {
-      if (!rb.name) return this.ask(rb, "name");
+      if (!rb.name) return this.ask(rb, "first_name");
       if (!rb.phone) return this.askPhone(ctx, rb);
       if (!rb.make) return this.ask(rb, "vehicle");
       if (this.needsPlate(rb) && !rb.plate) return this.ask(rb, "plate");
       rb.awaiting = "confirm";
       const veh = [rb.make, rb.model, rb.plate].filter(Boolean).join(" ");
-      return t.confirmBooking(rb.serviceName!.toLowerCase(), rb.slotLabel!, veh);
+      return t.confirmBooking(rb.serviceName!.toLowerCase(), rb.slotLabel!, veh, rb.name);
     }
     if (rb.flow === "callback") {
       if (!rb.reason) return this.ask(rb, "reason");
-      if (!rb.name) return this.ask(rb, "name");
+      if (!rb.name) return this.ask(rb, "first_name");
       if (!rb.phone) return this.askPhone(ctx, rb);
       return "__CREATE_CALLBACK__";
     }
     if (rb.flow === "urgent") {
       if (!rb.phone) return this.askPhone(ctx, rb);
       if (!rb.location) return this.ask(rb, "location");
-      if (!rb.name) return this.ask(rb, "name");
+      if (!rb.name) return this.ask(rb, "first_name");
       return "__CREATE_URGENT__";
     }
     return t.anythingElse;
@@ -271,6 +275,8 @@ export class RuleAgent implements Agent {
   private question(rb: RB, ctx?: ToolContext): string {
     switch (rb.awaiting) {
       case "name": return t.askName;
+      case "first_name": return t.askFirstName;
+      case "last_name": return t.askLastName;
       case "phone": return t.askPhone;
       case "phone_confirm": return ctx?.callerNumber ? t.confirmCallerId(this.speakPhone(ctx.callerNumber)) : t.askPhone;
       case "vehicle": return t.askVehicle;
@@ -359,6 +365,23 @@ export class RuleAgent implements Agent {
         rb.name = n;
         return this.finish(ctx, rb, "");
       }
+      case "first_name": {
+        const n = parseName(text);
+        if (!n) return { text: t.askFirstName };
+        rb.firstNameRaw = n;
+        rb.awaiting = "last_name";
+        return { text: t.askLastName };
+      }
+      case "last_name": {
+        const last = parseSurname(text);
+        if (!last) return { text: t.askLastName };
+        // If the caller already said the surname with the first name ("Paola Serena" … "Serena"),
+        // take it off the end of the first answer; never guess otherwise.
+        const said = rb.firstNameRaw ?? "";
+        const first = norm(said).endsWith(` ${norm(last)}`) ? said.slice(0, said.length - last.length).trim() : said;
+        Object.assign(rb, { firstName: first || undefined, lastName: last, name: [first, last].filter(Boolean).join(" "), firstNameRaw: undefined });
+        return this.finish(ctx, rb, "");
+      }
       case "phone_confirm": {
         if (yn === true) {
           rb.phone = ctx.callerNumber!;
@@ -403,7 +426,7 @@ export class RuleAgent implements Agent {
         }
         if (yn !== true) return { text: "Mi conferma la prenotazione? Risponda sì o no." };
         const r = await executeTool(ctx, "book_appointment", {
-          slot_id: rb.slotId, customer_name: rb.name, phone: rb.phone,
+          slot_id: rb.slotId, customer_name: rb.name, customer_first_name: rb.firstName, customer_last_name: rb.lastName, phone: rb.phone,
           vehicle_make: rb.make ?? undefined, vehicle_model: rb.model ?? undefined, plate: rb.plate,
         });
         if (!r.ok) {

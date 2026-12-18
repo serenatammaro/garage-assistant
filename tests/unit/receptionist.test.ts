@@ -27,14 +27,14 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
   it("Scenario 1: phone booking of a tagliando with caller ID confirmation", async () => {
     const { interactionId, replies } = await convo(
       "phone",
-      ["Buongiorno, vorrei prenotare un tagliando", "la prima", "Mi chiamo Mario Bianchi", "sì", "Una Fiat Panda", "sì confermo", "no grazie"],
+      ["Buongiorno, vorrei prenotare un tagliando", "la prima", "Mi chiamo Mario", "Bianchi", "sì", "Una Fiat Panda", "sì confermo", "no grazie"],
       "+393471234567",
     );
     expect(replies[0]).toMatch(/assistente virtuale automatico/);
     expect(replies[1]).toMatch(/1\)/);
-    expect(replies[4]).toMatch(/marca e modello/i);
-    expect(replies[5]).toMatch(/Riepilogo/);
-    expect(replies[6]).toMatch(/Prenotazione confermata/);
+    expect(replies[5]).toMatch(/marca e modello/i);
+    expect(replies[6]).toMatch(/Riepilogo/);
+    expect(replies[7]).toMatch(/Prenotazione confermata/);
     const it = await interaction(interactionId);
     expect(it.outcome).toBe("booked");
     expect(it.appointment_id).toBeTruthy();
@@ -50,12 +50,12 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
   it("Not understood → hands over to the owner and creates a callback with the details", async () => {
     const { interactionId, replies } = await convo(
       "phone",
-      ["Volevo sapere della pratica con l'assicurazione", "È per il sinistro di martedì, serve la vostra perizia", "Anna Galli", "sì"],
+      ["Volevo sapere della pratica con l'assicurazione", "È per il sinistro di martedì, serve la vostra perizia", "Anna", "Galli", "sì"],
       "+393471112233",
     );
     expect(replies[1]).toMatch(/parli direttamente con il titolare/);
     expect(replies[1]).not.toMatch(/non ho capito/i);
-    expect(replies[4]).toMatch(/richiam/i);
+    expect(replies[5]).toMatch(/richiam/i);
     const cb = await withTenant(tenantId, async (tx) =>
       (await tx.query<Record<string, any>>("select * from callbacks where interaction_id = $1", [interactionId]))[0]);
     expect(cb.name).toBe("Anna Galli");
@@ -67,26 +67,49 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
     expect(replies[1]).toMatch(/urgente/);
   });
 
+  it("asks first name and surname separately, without guessing, and never reveals the registered name", async () => {
+    const { replies } = await convo(
+      "phone",
+      ["Vorrei prenotare un tagliando", "la prima", "Paola Serena", "Serena", "sì", "Fiat Panda", "sì"],
+      "+393331110002", // registered to Laura Ferri in the demo data
+    );
+    expect(replies[2]).toMatch(/Per sicurezza le chiedo sempre nome e cognome/);
+    expect(replies[3]).toBe("E il cognome?");
+    expect(replies.join(" ")).not.toMatch(/Laura|Ferri/);
+    expect(replies[6]).toMatch(/a nome di Paola Serena/);
+    expect(replies[7]).toMatch(/Prenotazione confermata/);
+    const rows = await withTenant(tenantId, (tx) =>
+      tx.query<Record<string, any>>("select first_name, last_name from customers where phone = '+393331110002' order by created_at"));
+    // Same phone, different person: a new customer; Laura Ferri's card is untouched.
+    expect(rows).toEqual([{ first_name: "Laura", last_name: "Ferri" }, { first_name: "Paola", last_name: "Serena" }]);
+  });
+
+  it("the registered customer saying their own name is matched to the existing card", async () => {
+    await convo("phone", ["Vorrei prenotare un tagliando", "la prima", "laura", "ferri", "sì", "Volkswagen Golf", "sì"], "+393331110002");
+    const n = await withTenant(tenantId, (tx) => tx.query<{ n: string }>("select count(*) as n from customers where phone = '+393331110002'"));
+    expect(Number(n[0].n)).toBe(1);
+  });
+
   it("Scenario 2: revisione via WhatsApp requires the plate", async () => {
     const { interactionId, replies } = await convo(
       "whatsapp",
-      ["Salve, devo fare la revisione", "2", "Laura Neri", "sì", "Volkswagen Polo", "AB 321 CD", "si"],
+      ["Salve, devo fare la revisione", "2", "Laura", "Neri", "sì", "Volkswagen Polo", "AB 321 CD", "si"],
       "+393389998877",
     );
-    expect(replies[6]).toMatch(/AB321CD/);
-    expect(replies[7]).toMatch(/Prenotazione confermata/);
+    expect(replies[7]).toMatch(/AB321CD/);
+    expect(replies[8]).toMatch(/Prenotazione confermata/);
     expect((await interaction(interactionId)).outcome).toBe("booked");
   });
 
   it("Scenario 3: urgent breakdown during lunch → urgent request + immediate owner notification, no authorisation", async () => {
     const { interactionId, replies } = await convo(
       "phone",
-      ["Sono fermo con la macchina, il carro attrezzi aspetta, posso portarla da voi?", "sì", "Strada provinciale 12 vicino al distributore", "Paolo Verdi"],
+      ["Sono fermo con la macchina, il carro attrezzi aspetta, posso portarla da voi?", "sì", "Strada provinciale 12 vicino al distributore", "Paolo", "Verdi"],
       "+393401112233",
     );
     expect(replies.join(" ")).not.toMatch(/può portarla|la accettiamo|venga pure/i);
-    expect(replies[4]).toMatch(/avvisato subito il titolare/);
-    expect(replies[4]).toMatch(/Non posso confermarle/);
+    expect(replies[5]).toMatch(/avvisato subito il titolare/);
+    expect(replies[5]).toMatch(/Non posso confermarle/);
     const it = await interaction(interactionId);
     expect(it.outcome).toBe("urgent");
     expect(it.escalated).toBe(true);
@@ -101,16 +124,16 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
 
   it("Urgent notification failure → recorded and fallback channel used", async () => {
     await withTenant(tenantId, (tx) => updateTenantSettings(tx, (s) => ({ ...s, demo: { ...s.demo, fail_notifications: true } })));
-    await convo("phone", ["Auto in panne, carro attrezzi in attesa", "sì", "Via Roma 1", "Anna Blu"], "+393401112299");
+    await convo("phone", ["Auto in panne, carro attrezzi in attesa", "sì", "Via Roma 1", "Anna", "Blu"], "+393401112299");
     const notes = await withTenant(tenantId, (tx) => tx.query<{ channel: string; status: string }>("select channel, status from notifications where kind = 'urgent' order by created_at"));
     expect(notes).toEqual(expect.arrayContaining([{ channel: "whatsapp", status: "failed" }, { channel: "sms", status: "sent" }]));
   });
 
   it("Scenario 4: unusual noise → no diagnosis, no price, callback + summary", async () => {
-    const { interactionId, replies } = await convo("phone", ["Sento un rumore strano quando giro lo sterzo, cosa può essere?", "Giorgio Gialli", "no", "333 444 5566"], "+393400000000");
+    const { interactionId, replies } = await convo("phone", ["Sento un rumore strano quando giro lo sterzo, cosa può essere?", "Giorgio", "Gialli", "no", "333 444 5566"], "+393400000000");
     expect(replies[1]).toMatch(/Non posso fare diagnosi/);
     expect(replies.join(" ")).not.toMatch(/€|euro/i);
-    expect(replies[4]).toMatch(/richiamerà/);
+    expect(replies[5]).toMatch(/richiamerà/);
     const it = await interaction(interactionId);
     expect(it.outcome).toBe("callback");
     expect(it.callback_id).toBeTruthy();
@@ -156,10 +179,10 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
     }));
     process.env.ANTHROPIC_API_KEY = "test-not-used";
     await withSystem((tx) => tx.query("update integration_configs set provider = 'anthropic' where kind = 'ai' and tenant_id = $1", [tenantId]));
-    const { interactionId, replies } = await convo("web", ["Vorrei un preventivo per la frizione", "Carla Rosa", "3331234567"]);
+    const { interactionId, replies } = await convo("web", ["Vorrei un preventivo per la frizione", "Carla", "Rosa", "3331234567"]);
     delete process.env.ANTHROPIC_API_KEY;
     expect(replies[1]).toMatch(/problema tecnico/);
-    expect(replies[3]).toMatch(/richiamerà/);
+    expect(replies[4]).toMatch(/richiamerà/);
     expect(await events(interactionId)).toContain("ai.failed");
     expect((await interaction(interactionId)).callback_id).toBeTruthy();
   });

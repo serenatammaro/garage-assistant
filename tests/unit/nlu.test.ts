@@ -15,3 +15,19 @@ describe("detectIntent: car that will not start", () => {
     expect(detectIntent("vorrei prenotare un tagliando", true, false)).toBe("booking");
   });
 });
+
+import { capitalizeName, parseSurname } from "@/lib/ai/nlu";
+
+describe("names said on the phone", () => {
+  it("capitalises compound and foreign names", () => {
+    expect(capitalizeName("d'amico")).toBe("D'Amico");
+    expect(capitalizeName("PÉREZ-GARCÍA")).toBe("Pérez-García");
+    expect(capitalizeName("nicolò")).toBe("Nicolò");
+  });
+  it("parses the surname answer", () => {
+    expect(parseSurname("Ciani Bassetti")).toBe("Ciani Bassetti");
+    expect(parseSurname("il cognome è de luca")).toBe("De Luca");
+    expect(parseSurname("di cognome Nguyen")).toBe("Nguyen");
+    expect(parseSurname("sì")).toBeNull();
+  });
+});

@@ -12,7 +12,7 @@ const PHONE = "+393331112233";
 async function bookViaChat() {
   // Leaves a customer, vehicle, interaction with messages and a callback behind.
   const conv = await startConversation({ tenantId, channel: "whatsapp", callerNumber: PHONE });
-  for (const text of ["Sento un rumore strano quando freno", "Gino Prova", "sì", "Fiat Panda ZZ999ZZ", "sì"]) {
+  for (const text of ["Sento un rumore strano quando freno", "Gino", "Prova", "sì", "Fiat Panda ZZ999ZZ", "sì"]) {
     const r = await handleCustomerMessage({ tenantId, interactionId: conv.interactionId, text });
     if (r.end) break;
   }

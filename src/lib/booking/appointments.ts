@@ -84,11 +84,18 @@ export async function upsertCustomer(
 ): Promise<string> {
   const split = c.lastName ? { firstName: c.firstName ?? null, lastName: c.lastName } : c.name ? splitFullName(c.name) : { firstName: null, lastName: null };
   const full = joinName(split.firstName, split.lastName);
-  const existing = await one<{ id: string; name: string | null }>(
-    tx,
-    "select id, name from customers where phone = $1 order by created_at limit 1",
+  // Same phone is not enough: a family member or colleague may call from it. A customer is the
+  // same person only if the name matches too (ignoring case, accents, spaces and apostrophes).
+  // A customer saved without a name can be completed. Otherwise a new customer is created.
+  const samePhone = await tx.query<{ id: string; name: string | null; first_name: string | null; last_name: string | null }>(
+    "select id, name, first_name, last_name from customers where phone = $1 order by created_at",
     [c.phone],
   );
+  const key = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+  const wanted = key(full);
+  const existing = wanted
+    ? samePhone.find((r) => key(joinName(r.first_name, r.last_name) ?? r.name) === wanted) ?? samePhone.find((r) => !r.name)
+    : samePhone[0];
   if (existing) {
     if (full && !existing.name)
       await tx.query("update customers set name = $2, first_name = $3, last_name = $4 where id = $1", [existing.id, full, split.firstName, split.lastName]);

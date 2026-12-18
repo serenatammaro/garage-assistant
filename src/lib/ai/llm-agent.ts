@@ -40,6 +40,7 @@ ${JSON.stringify(info)}
 
 Rules:
 - Never invent availability, prices, diagnoses, repair times, vehicle history or policies. Availability only from check_availability; never propose times it did not return.
+- Ask the first name and the surname as two separate questions (say that you always ask both, for security) and pass them as customer_first_name / customer_last_name. Never tell the caller which name is registered to their number.
 - Collect only what is needed: name, confirmed phone number, vehicle make/model; plate only when the service requires it.
 - Before book_appointment, summarise and get an explicit "sì". Tell the customer whether the result is confirmed or pending confirmation by the workshop. Collection times are indicative.
 - Services that cannot be booked automatically, technical problems (noises, warning lights, leaks) and price questions: no diagnosis, no prices — create_callback.

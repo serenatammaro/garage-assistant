@@ -109,7 +109,18 @@ export function parseName(text: string): string | null {
   const words = candidate.split(/\s+/).filter((w) => /^[A-Za-zÀ-ÿ'’-]+$/.test(w));
   if (words.length < 1 || words.length > 4 || words.length !== candidate.split(/\s+/).length) return null;
   if (words.some((w) => ["si", "no", "ok", "grazie"].includes(norm(w)))) return null;
-  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  return words.map(capitalizeName).join(" ");
+}
+
+/** "d'amico" → "D'Amico", "pérez-garcía" → "Pérez-García", "de" stays "De". */
+export function capitalizeName(w: string): string {
+  return w.toLowerCase().replace(/(^|['’-])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+}
+
+/** Surname answer: strips "il cognome è", "di cognome", "cognome:" and parses like a name. */
+export function parseSurname(text: string): string | null {
+  const stripped = text.trim().replace(/^(?:(?:il )?(?:mio )?cognome(?: e| è|:)?|di cognome|faccio di cognome)\s+/i, "");
+  return parseName(stripped);
 }
 
 export function parseChoice(text: string, n: number): number | null {

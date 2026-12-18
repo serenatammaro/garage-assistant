@@ -87,7 +87,7 @@ describe("channels, jobs and history", () => {
   });
 
   it("interaction history is complete for a WhatsApp booking (messages, events, links)", async () => {
-    for (const [i, t] of ["Devo fare un cambio olio", "1", "Gino Neri", "si", "Opel Corsa", "si"].entries())
+    for (const [i, t] of ["Devo fare un cambio olio", "1", "Gino", "Neri", "si", "Opel Corsa", "si"].entries())
       await handleWhatsAppWebhook(wa(`wamid.h${i}`, "393381115555", t));
     const it = await withTenant(tenantId, async (tx) => (await tx.query<Record<string, any>>("select * from interactions where caller_number = '+393381115555'"))[0]);
     expect(it.outcome).toBe("booked");

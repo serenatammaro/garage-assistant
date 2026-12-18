@@ -30,6 +30,8 @@ export const it = {
     paused: "Al momento l'assistente automatico non è attivo. La preghiamo di riprovare più tardi o di chiamare direttamente l'officina.",
     askService: (list: string) => `Per quale servizio? Ad esempio: ${list}.`,
     askName: "Mi può dire il suo nome e cognome?",
+    askFirstName: "Per sicurezza le chiedo sempre nome e cognome. Mi dice il suo nome?",
+    askLastName: "E il cognome?",
     confirmCallerId: (n: string) => `Il numero da cui mi contatta è ${n}. Posso usarlo per ricontattarla?`,
     askPhone: "Mi può lasciare un numero di telefono per ricontattarla?",
     badPhone: "Non ho capito il numero. Me lo può ripetere, cifra per cifra?",
@@ -40,7 +42,8 @@ export const it = {
     noSlots: "Mi dispiace, non trovo disponibilità nei prossimi giorni per questo servizio. Vuole che la faccia richiamare dal titolare?",
     offer: (svc: string, opts: string[]) => `Per ${svc} ho queste disponibilità: ${opts.map((o, i) => `${i + 1}) ${o}`).join("; ")}. Quale preferisce?`,
     badChoice: "Non ho capito quale opzione preferisce. Può dirmi 1, 2 o 3?",
-    confirmBooking: (svc: string, when: string, veh: string) => `Riepilogo: ${svc} ${when}, veicolo ${veh}. Confermo la prenotazione?`,
+    confirmBooking: (svc: string, when: string, veh: string, who?: string) =>
+      `Riepilogo: ${svc} ${when}${who ? ` a nome di ${who}` : ""}, veicolo ${veh}. Confermo la prenotazione?`,
     booked: (svc: string, when: string, coll: string | null) =>
       `Fatto! Prenotazione confermata: ${svc.toLowerCase()} ${when}. La consegna del veicolo è a quell'ora${coll ? `; ${coll.charAt(0).toLowerCase() + coll.slice(1).replace(/\.$/, "")}` : ""}. Posso aiutarla in altro?`,
     bookedPending: (svc: string, when: string) =>

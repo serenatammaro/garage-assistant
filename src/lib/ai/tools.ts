@@ -93,6 +93,9 @@ export const toolSchemas = {
     .object({
       slot_id: z.string().min(3).max(20),
       customer_name: z.string().min(2).max(120),
+      /** Asked separately; when given they are stored as-is (no guessing of the split). */
+      customer_first_name: z.string().min(1).max(60).optional(),
+      customer_last_name: z.string().min(1).max(60).optional(),
       phone: z.string().min(6).max(20),
       vehicle_make: z.string().max(60).optional(),
       vehicle_model: z.string().max(60).optional(),
@@ -246,7 +249,9 @@ const TOOL_IMPL: Impl = {
         {
           serviceId: slot.serviceId,
           start: slot.start,
-          customer: { name: a.customer_name, phone: phone.data },
+          customer: a.customer_last_name
+            ? { firstName: a.customer_first_name, lastName: a.customer_last_name, phone: phone.data }
+            : { name: a.customer_name, phone: phone.data },
           vehicle: { make: a.vehicle_make ?? null, model: a.vehicle_model ?? null, plate: plate ?? null, mileage: a.mileage ?? null },
           source: ctx.channel === "manual" ? "phone" : ctx.channel,
           idempotencyKey: `${ctx.interactionId}:${a.slot_id}`,

@@ -137,7 +137,8 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
 
   it("Scenario 4: unusual noise → no diagnosis, no price, callback + summary", async () => {
     const { interactionId, replies } = await convo("phone", ["Sento un rumore strano quando giro lo sterzo, cosa può essere?", "Giorgio", "Gialli", "no", "333 444 5566", "Alfa Romeo Giulietta", "Da due giorni, soprattutto in curva a destra"], "+393400000000");
-    expect(replies[1]).toMatch(/Non posso fare diagnosi/);
+    expect(replies[1]).toMatch(/Sarà Marco a valutare il veicolo/);
+    expect(replies.join(" ")).not.toMatch(/non posso/i);
     expect(replies.join(" ")).not.toMatch(/€|euro/i);
     expect(replies[7]).toMatch(/richiamerà/);
     const it = await interaction(interactionId);
@@ -152,7 +153,7 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
 
   it("price question never returns a price", async () => {
     const { replies } = await convo("web", ["Quanto costa un tagliando per una Golf?"]);
-    expect(replies[1]).toMatch(/Non posso indicare prezzi/);
+    expect(replies[1]).toMatch(/preventivo lo prepara Marco/);
   });
 
   it("FAQ answers come from approved information (opening hours)", async () => {

@@ -52,7 +52,7 @@ test("public site: AI chat answers opening hours and refuses prices", async ({ p
   await expect(page.getByTestId("chat-log")).toContainText("assistente virtuale automatico");
   await page.getByTestId("chat-input").fill("Quanto costa il tagliando?");
   await page.getByRole("button", { name: "Invia" }).click();
-  await expect(page.getByTestId("chat-log")).toContainText("Non posso indicare prezzi");
+  await expect(page.getByTestId("chat-log")).toContainText("preventivo lo prepara");
 });
 
 test("manual appointment removes the slot from public availability", async ({ page }) => {

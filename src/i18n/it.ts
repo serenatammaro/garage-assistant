@@ -62,8 +62,8 @@ export const it = {
     askLocation: "Dove si trova il veicolo adesso?",
     urgentDone: (notified: boolean) =>
       notified
-        ? "Ho avvisato subito il titolare, che la ricontatterà al più presto per organizzare i prossimi passi, per esempio il carro attrezzi o l'intervento di un meccanico. Io non posso prendere impegni a nome dell'officina."
-        : "Ho registrato la richiesta urgente, ma l'avviso immediato non è partito: la richiesta resta in evidenza e il titolare la ricontatterà appena possibile per i prossimi passi. Io non posso prendere impegni a nome dell'officina.",
+        ? "Ho avvisato subito il titolare, che la ricontatterà al più presto per organizzare i prossimi passi, per esempio il carro attrezzi o l'intervento di un meccanico sul posto."
+        : "Ho registrato la richiesta urgente, ma l'avviso immediato non è partito: la richiesta resta in evidenza e il titolare la ricontatterà appena possibile per i prossimi passi.",
     askVerifyPhone: "Per motivi di sicurezza, mi conferma il numero di telefono usato per la prenotazione?",
     askVerifyPlate: "E la targa del veicolo?",
     notVerified: "Non trovo appuntamenti futuri con questi dati. Per sicurezza non posso fornire altre informazioni. Vuole essere richiamato dall'officina?",

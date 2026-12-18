@@ -110,7 +110,7 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
     expect(replies.join(" ")).not.toMatch(/può portarla|la accettiamo|venga pure|portato in officina/i);
     expect(replies[7]).toMatch(/avvisato subito Marco/);
     expect(replies[7]).toMatch(/prossimi passi/);
-    expect(replies[7]).toMatch(/non posso prendere impegni/);
+    expect(replies[7]).toMatch(/meccanico sul posto/);
     const it = await interaction(interactionId);
     expect(it.outcome).toBe("urgent");
     expect(it.escalated).toBe(true);

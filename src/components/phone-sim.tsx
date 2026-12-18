@@ -61,6 +61,10 @@ export function PhoneSim({ slug }: { slug: string }) {
     if (!call || !t.trim()) return;
     setLines((l) => [...l, { who: "customer", text: t }]);
     const r = await event({ type: "call.transcript", call_id: call.id, text: t, ...(confidence != null ? { confidence } : {}) });
+    if (r.error) {
+      setLines((l) => [...l, { who: "system", text: "⚠ La chiamata si è interrotta (per esempio perché i dati demo sono stati ripristinati). Premi Riaggancia e richiama." }]);
+      return;
+    }
     if (r.say) {
       setLines((l) => [...l, { who: "assistant", text: r.say! }]);
       speak(r.say);
@@ -83,12 +87,17 @@ export function PhoneSim({ slug }: { slug: string }) {
     rec.lang = "it-IT";
     rec.interimResults = false;
     rec.continuous = false;
+    let heard = false;
     rec.onresult = (e) => {
+      heard = true;
       const r = e.results[0][0];
       say(r.transcript, r.confidence || undefined);
     };
     rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
+    rec.onend = () => {
+      setListening(false);
+      if (!heard) setLines((l) => [...l, { who: "system", text: "🎙 Non ho sentito niente: premi di nuovo Parla, oppure scrivi la risposta." }]);
+    };
     recRef.current = rec;
     window.speechSynthesis?.cancel();
     setListening(true);

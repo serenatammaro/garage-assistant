@@ -9,3 +9,4 @@ playwright-report
 next-env.d.ts
 .env*.local
 .DS_Store
+/.next-e2e/

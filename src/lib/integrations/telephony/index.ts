@@ -2,6 +2,7 @@ import { z } from "zod";
 import { withSystem, one } from "@/lib/db";
 import { endConversation, handleCustomerMessage, startConversation } from "@/lib/ai/receptionist";
 import { seenBefore } from "../whatsapp/webhook";
+import { parseYesNo } from "@/lib/ai/nlu";
 
 /**
  * Provider-independent telephony event handling. A real voice provider (Vapi, Retell, Twilio +
@@ -25,6 +26,15 @@ async function interactionByCall(callId: string) {
   return withSystem(async (tx) => (await one<{ id: string }>(tx, "select id from interactions where channel = 'phone' and external_ref = $1", [callId]))?.id ?? null);
 }
 
+/**
+ * Speech recognisers give one-word answers ("sì", "no") a low confidence score even when they are
+ * heard correctly. A short, unambiguous yes/no is accepted down to a lower floor instead of making
+ * the caller repeat it.
+ */
+export function isClearShortAnswer(text: string, confidence: number) {
+  return confidence >= 0.15 && text.trim().split(/\s+/).length <= 3 && parseYesNo(text) !== null;
+}
+
 const LOW_CONFIDENCE = "Mi scusi, la linea è disturbata e non ho capito bene. Può ripetere più lentamente?";
 
 export async function handleCallEvent(raw: unknown): Promise<{ say?: string; hangup?: boolean; duplicate?: boolean; interactionId?: string }> {
@@ -41,7 +51,8 @@ export async function handleCallEvent(raw: unknown): Promise<{ say?: string; han
   const interactionId = await interactionByCall(ev.call_id);
   if (!interactionId) throw new Error("Unknown call");
   if (ev.type === "call.transcript") {
-    if (ev.confidence != null && ev.confidence < 0.45) return { say: LOW_CONFIDENCE, interactionId };
+    if (ev.confidence != null && ev.confidence < 0.45 && !isClearShortAnswer(ev.text, ev.confidence))
+      return { say: LOW_CONFIDENCE, interactionId };
     const r = await handleCustomerMessage({ tenantId, interactionId, text: ev.text });
     return { say: r.reply, hangup: r.end, interactionId };
   }

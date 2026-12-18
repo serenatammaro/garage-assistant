@@ -9,10 +9,18 @@ export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
   workers: 1,
-  use: { baseURL: "http://localhost:3100", channel: "chrome", locale: "it-IT", timezoneId: "Europe/Rome",
+  // Own server on port 3101 with an in-memory database: the tests reset the demo data, and must
+  // never touch the instance on port 3100 that people are using.
+  use: { baseURL: "http://localhost:3101", channel: "chrome", locale: "it-IT", timezoneId: "Europe/Rome",
     ...(sitePassword ? { httpCredentials: { username: "e2e", password: sitePassword } } : {}) },
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"], channel: "chrome" } },
   ],
-  webServer: { command: "npm run dev", url: "http://localhost:3100", reuseExistingServer: true, timeout: 120_000 },
+  webServer: {
+    command: "next dev --port 3101",
+    url: "http://localhost:3101",
+    reuseExistingServer: false,
+    timeout: 180_000,
+    env: { GA_DB: "memory", NEXT_DIST_DIR: ".next-e2e", INTERNAL_SCHEDULER: "false" },
+  },
 });

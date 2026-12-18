@@ -18,7 +18,7 @@ import type { Agent, AgentReply } from "./types";
  */
 
 type Awaiting =
-  | "service" | "slot" | "name" | "first_name" | "last_name" | "phone_confirm" | "phone" | "vehicle" | "plate" | "confirm"
+  | "service" | "slot" | "name" | "first_name" | "last_name" | "vehicle_opt" | "details" | "phone_confirm" | "phone" | "vehicle" | "plate" | "confirm"
   | "reason" | "location" | "verify_phone_confirm" | "verify_phone" | "verify_plate" | "cancel_confirm" | "resched_slot"
   | "price_callback" | "anything_else" | "human_callback";
 
@@ -35,6 +35,12 @@ interface RB {
   name?: string;
   firstName?: string;
   lastName?: string;
+  /** Car described in free text when it could not be parsed as make/model. */
+  vehicleText?: string;
+  vehicleAsked?: boolean;
+  /** Ask for more details about the problem before handing over (technical and urgent requests). */
+  wantDetails?: boolean;
+  detailsAsked?: boolean;
   /** What the caller said when asked for the first name (may contain the surname too). */
   firstNameRaw?: string;
   phone?: string;
@@ -114,7 +120,7 @@ export class RuleAgent implements Agent {
         Object.assign(rb, { flow: intent, awaiting: undefined, phone: undefined, plate: undefined });
         return this.askVerifyPhone(ctx, rb);
       case "technical":
-        Object.assign(rb, { flow: "callback", reason: text.slice(0, 300) });
+        Object.assign(rb, { flow: "callback", reason: text.slice(0, 300), wantDetails: true });
         await this.summary(ctx, `Richiesta tecnica: "${text.slice(0, 160)}". Nessuna diagnosi fornita; richiesta di richiamata.`, "technical_enquiry");
         return this.finish(ctx, rb, `${t.technical} `);
       case "price":
@@ -243,12 +249,17 @@ export class RuleAgent implements Agent {
       if (!rb.reason) return this.ask(rb, "reason");
       if (!rb.name) return this.ask(rb, "first_name");
       if (!rb.phone) return this.askPhone(ctx, rb);
+      if (!rb.make && !rb.vehicleText && !rb.vehicleAsked) return this.ask(rb, "vehicle_opt");
+      if (rb.wantDetails && !rb.detailsAsked) return this.ask(rb, "details");
       return "__CREATE_CALLBACK__";
     }
     if (rb.flow === "urgent") {
       if (!rb.phone) return this.askPhone(ctx, rb);
       if (!rb.location) return this.ask(rb, "location");
       if (!rb.name) return this.ask(rb, "first_name");
+      if (!rb.make && !rb.vehicleText && !rb.vehicleAsked) return this.ask(rb, "vehicle_opt");
+      // With danger to people the call must stay short: no extra questions.
+      if (!rb.danger && rb.wantDetails && !rb.detailsAsked) return this.ask(rb, "details");
       return "__CREATE_URGENT__";
     }
     return t.anythingElse;
@@ -280,6 +291,8 @@ export class RuleAgent implements Agent {
       case "phone": return t.askPhone;
       case "phone_confirm": return ctx?.callerNumber ? t.confirmCallerId(this.speakPhone(ctx.callerNumber)) : t.askPhone;
       case "vehicle": return t.askVehicle;
+      case "vehicle_opt": return t.askVehicleOptional;
+      case "details": return t.askDetails;
       case "plate": return t.askPlate;
       case "reason": return t.askReason;
       case "location": return t.askLocation;
@@ -295,7 +308,7 @@ export class RuleAgent implements Agent {
     if (q === "__CREATE_CALLBACK__") {
       const r = await executeTool(ctx, "create_callback", {
         name: rb.name, phone: rb.phone, reason: rb.reason ?? "Richiesta di richiamata",
-        summary: rb.description ?? rb.reason, vehicle: [rb.make, rb.model].filter(Boolean).join(" ") || undefined,
+        summary: rb.description ?? rb.reason, vehicle: [rb.make, rb.model].filter(Boolean).join(" ") || rb.vehicleText || undefined,
         priority: rb.reason?.toLowerCase().includes("tecnic") ? "high" : "normal",
       });
       const flowDone = { flow: undefined, awaiting: "anything_else" as const };
@@ -305,7 +318,7 @@ export class RuleAgent implements Agent {
     if (q === "__CREATE_URGENT__") {
       const r = await executeTool(ctx, "create_urgent_request", {
         name: rb.name, phone: rb.phone, location: rb.location, description: rb.description ?? "Richiesta urgente",
-        vehicle: [rb.make, rb.model].filter(Boolean).join(" ") || undefined, danger_to_people: !!rb.danger,
+        vehicle: [rb.make, rb.model].filter(Boolean).join(" ") || rb.vehicleText || undefined, danger_to_people: !!rb.danger,
       });
       await this.summary(ctx, `URGENTE: ${rb.description}. Posizione: ${rb.location}. Titolare ${r.owner_notified ? "avvisato" : "NON raggiunto (notifica fallita)"}; nessuna autorizzazione data.`, "urgent");
       Object.assign(rb, { flow: undefined, awaiting: "anything_else" });
@@ -315,7 +328,7 @@ export class RuleAgent implements Agent {
   }
 
   private async startUrgent(ctx: ToolContext, rb: RB, text: string): Promise<AgentReply> {
-    Object.assign(rb, { flow: "urgent", danger: isDanger(text), description: text.slice(0, 500), awaiting: undefined });
+    Object.assign(rb, { flow: "urgent", danger: isDanger(text), description: text.slice(0, 500), awaiting: undefined, wantDetails: true });
     const v = parseVehicle(text);
     if (v?.make && /fiat|ford|volkswagen|toyota|renault|peugeot|opel|alfa|audi|bmw|mercedes|dacia|citroen|kia|hyundai|lancia/i.test(text)) {
       rb.make = v.make;
@@ -411,6 +424,22 @@ export class RuleAgent implements Agent {
         rb.model = v.model;
         const plate = parsePlate(text);
         if (plate) rb.plate = plate;
+        return this.finish(ctx, rb, "");
+      }
+      case "vehicle_opt": {
+        rb.vehicleAsked = true;
+        const dunno = /\b(non (lo )?so|non saprei|boh|non ricordo)\b/i.test(text) || parseYesNo(text) === false;
+        const v = dunno ? null : parseVehicle(text);
+        if (v?.make) Object.assign(rb, { make: v.make, model: v.model });
+        else if (!dunno && text.trim()) rb.vehicleText = text.trim().slice(0, 120);
+        const plate = parsePlate(text);
+        if (plate) rb.plate = plate;
+        return this.finish(ctx, rb, "");
+      }
+      case "details": {
+        rb.detailsAsked = true;
+        const nothing = parseYesNo(text) === false || /^(niente|nient'altro|non so|non saprei|basta)\b/i.test(norm(text));
+        if (!nothing) rb.description = [rb.description ?? rb.reason, text.trim()].filter(Boolean).join(" — ").slice(0, 1000);
         return this.finish(ctx, rb, "");
       }
       case "plate": {

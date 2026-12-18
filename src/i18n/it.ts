@@ -36,6 +36,8 @@ export const it = {
     askPhone: "Mi può lasciare un numero di telefono per ricontattarla?",
     badPhone: "Non ho capito il numero. Me lo può ripetere, cifra per cifra?",
     askVehicle: "Che auto ha? Marca e modello, per favore.",
+    askVehicleOptional: "Che auto è? Marca e modello. Se non lo sa, dica pure «non lo so».",
+    askDetails: "Mi racconta qualcosa in più sul problema? Per esempio da quando succede, se ci sono spie accese o rumori. Così il titolare la richiama già informato.",
     askPlate: "Per la revisione mi serve la targa del veicolo.",
     badPlate: "Non ho capito la targa. Me la può ripetere? Ad esempio AB123CD.",
     askWhen: "Ha una preferenza di giorno o di mattina/pomeriggio? Altrimenti le propongo le prime disponibilità.",

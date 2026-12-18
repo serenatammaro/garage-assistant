@@ -50,12 +50,12 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
   it("Not understood → hands over to the owner and creates a callback with the details", async () => {
     const { interactionId, replies } = await convo(
       "phone",
-      ["Volevo sapere della pratica con l'assicurazione", "È per il sinistro di martedì, serve la vostra perizia", "Anna", "Galli", "sì"],
+      ["Volevo sapere della pratica con l'assicurazione", "È per il sinistro di martedì, serve la vostra perizia", "Anna", "Galli", "sì", "Una Fiat Punto"],
       "+393471112233",
     );
     expect(replies[1]).toMatch(/parli direttamente con il titolare/);
     expect(replies[1]).not.toMatch(/non ho capito/i);
-    expect(replies[5]).toMatch(/richiam/i);
+    expect(replies[6]).toMatch(/richiam/i);
     const cb = await withTenant(tenantId, async (tx) =>
       (await tx.query<Record<string, any>>("select * from callbacks where interaction_id = $1", [interactionId]))[0]);
     expect(cb.name).toBe("Anna Galli");
@@ -104,15 +104,20 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
   it("Scenario 3: urgent breakdown during lunch → urgent request + immediate owner notification, no authorisation", async () => {
     const { interactionId, replies } = await convo(
       "phone",
-      ["Sono fermo con la macchina, il carro attrezzi aspetta, posso portarla da voi?", "sì", "Strada provinciale 12 vicino al distributore", "Paolo", "Verdi"],
+      ["Sono fermo con la macchina, il carro attrezzi aspetta, posso portarla da voi?", "sì", "Strada provinciale 12 vicino al distributore", "Paolo", "Verdi", "Ford Fiesta", "Si è accesa la spia della batteria e poi si è spenta"],
       "+393401112233",
     );
     expect(replies.join(" ")).not.toMatch(/può portarla|la accettiamo|venga pure/i);
-    expect(replies[5]).toMatch(/avvisato subito il titolare/);
-    expect(replies[5]).toMatch(/Non posso confermarle/);
+    expect(replies[7]).toMatch(/avvisato subito il titolare/);
+    expect(replies[7]).toMatch(/Non posso confermarle/);
     const it = await interaction(interactionId);
     expect(it.outcome).toBe("urgent");
     expect(it.escalated).toBe(true);
+    expect(replies[5]).toMatch(/Che auto/);
+    expect(replies[6]).toMatch(/qualcosa in più sul problema/);
+    const ur = await withTenant(tenantId, async (tx) => (await tx.query<Record<string, any>>("select * from urgent_requests order by created_at desc limit 1"))[0]);
+    expect(ur.vehicle_text).toMatch(/Ford Fiesta/);
+    expect(ur.description).toMatch(/carro attrezzi.*spia della batteria/s);
     const notes = await withTenant(tenantId, (tx) => tx.query<{ channel: string; status: string }>("select channel, status from notifications where kind = 'urgent'"));
     expect(notes).toEqual(expect.arrayContaining([{ channel: "dashboard", status: "sent" }, { channel: "whatsapp", status: "sent" }]));
   });
@@ -124,22 +129,24 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
 
   it("Urgent notification failure → recorded and fallback channel used", async () => {
     await withTenant(tenantId, (tx) => updateTenantSettings(tx, (s) => ({ ...s, demo: { ...s.demo, fail_notifications: true } })));
-    await convo("phone", ["Auto in panne, carro attrezzi in attesa", "sì", "Via Roma 1", "Anna", "Blu"], "+393401112299");
+    await convo("phone", ["Auto in panne, carro attrezzi in attesa", "sì", "Via Roma 1", "Anna", "Blu", "non lo so", "niente"], "+393401112299");
     const notes = await withTenant(tenantId, (tx) => tx.query<{ channel: string; status: string }>("select channel, status from notifications where kind = 'urgent' order by created_at"));
     expect(notes).toEqual(expect.arrayContaining([{ channel: "whatsapp", status: "failed" }, { channel: "sms", status: "sent" }]));
   });
 
   it("Scenario 4: unusual noise → no diagnosis, no price, callback + summary", async () => {
-    const { interactionId, replies } = await convo("phone", ["Sento un rumore strano quando giro lo sterzo, cosa può essere?", "Giorgio", "Gialli", "no", "333 444 5566"], "+393400000000");
+    const { interactionId, replies } = await convo("phone", ["Sento un rumore strano quando giro lo sterzo, cosa può essere?", "Giorgio", "Gialli", "no", "333 444 5566", "Alfa Romeo Giulietta", "Da due giorni, soprattutto in curva a destra"], "+393400000000");
     expect(replies[1]).toMatch(/Non posso fare diagnosi/);
     expect(replies.join(" ")).not.toMatch(/€|euro/i);
-    expect(replies[5]).toMatch(/richiamerà/);
+    expect(replies[7]).toMatch(/richiamerà/);
     const it = await interaction(interactionId);
     expect(it.outcome).toBe("callback");
     expect(it.callback_id).toBeTruthy();
     expect(it.summary).toMatch(/Nessuna diagnosi/);
     const cb = await withTenant(tenantId, async (tx) => (await tx.query<Record<string, any>>("select * from callbacks where id = $1", [it.callback_id]))[0]);
     expect(cb.phone).toBe("+393334445566");
+    expect(cb.vehicle_text).toMatch(/Alfa Romeo Giulietta/i);
+    expect(cb.summary).toMatch(/sterzo.*Da due giorni/s);
   });
 
   it("price question never returns a price", async () => {
@@ -179,10 +186,10 @@ describe("AI receptionist (rule-based agent) – demo scenarios", () => {
     }));
     process.env.ANTHROPIC_API_KEY = "test-not-used";
     await withSystem((tx) => tx.query("update integration_configs set provider = 'anthropic' where kind = 'ai' and tenant_id = $1", [tenantId]));
-    const { interactionId, replies } = await convo("web", ["Vorrei un preventivo per la frizione", "Carla", "Rosa", "3331234567"]);
+    const { interactionId, replies } = await convo("web", ["Vorrei un preventivo per la frizione", "Carla", "Rosa", "3331234567", "Dacia Sandero"]);
     delete process.env.ANTHROPIC_API_KEY;
     expect(replies[1]).toMatch(/problema tecnico/);
-    expect(replies[4]).toMatch(/richiamerà/);
+    expect(replies[5]).toMatch(/richiamerà/);
     expect(await events(interactionId)).toContain("ai.failed");
     expect((await interaction(interactionId)).callback_id).toBeTruthy();
   });

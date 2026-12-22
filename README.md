@@ -1,5 +1,7 @@
 # GarageAssistant
 
+> **Portfolio** — A multi-tenant SaaS that acts as an AI receptionist for car repair workshops: it answers customers on chat, WhatsApp and phone, books appointments and manages callbacks. Built with Next.js, TypeScript and Postgres with Row Level Security, with a booking engine and tenant isolation covered by unit and end-to-end tests. Alpha/demo: all external integrations are simulated.
+
 **Voi lavorate. Noi rispondiamo.** — AI virtual receptionist and appointment manager for Italian automotive workshops (multi-tenant SaaS, mobile-first, Italian UI).
 
 > Status: **alpha / demo-ready**. Everything runs locally with simulated integrations. No external account, paid service, phone number or real customer data has been used. See "What is real and what is simulated" below before showing this to anyone as a product.
